@@ -73,7 +73,8 @@ Options:
     { tier: 6, name: 'Tier 6: 1-to-N Multi-Child Frontend SPA & Parent HQ', file: './test_multichild_frontend_hq.js', minExpected: 22 },
     { tier: 7, name: 'Tier 7: Milestone 6 Landing Page & Global Navigation', file: './test_milestone6_landing_page.js', minExpected: 28 },
     { tier: 8, name: 'Tier 8: Gemini Content Generation & Quota Controls', file: './test_gemini_content_generation.js', minExpected: 30 },
-    { tier: 9, name: 'Tier 9: CBSE/NCERT Curriculum Catalog & Studio UI Integration', file: './test_curriculum_catalog.js', minExpected: 45 }
+    { tier: 9, name: 'Tier 9: CBSE/NCERT Curriculum Catalog & Studio UI Integration', file: './test_curriculum_catalog.js', minExpected: 45 },
+    { tier: 10, name: 'Tier 10: Audit Remediation & v14-v19 Regression Suite', file: './test_audit_remediation_regression.js', minExpected: 24 }
   ];
 
   const validTierStrings = allTiers.map(t => String(t.tier));
@@ -94,7 +95,7 @@ Options:
   console.log('\x1b[1m\x1b[34m=========================================================================\x1b[0m');
   console.log('\x1b[1m\x1b[37m  ZOPTRO AUTOMATED E2E TEST SUITE RUNNER (OPAQUE-BOX VERIFICATION)\x1b[0m');
   console.log('\x1b[1m\x1b[34m=========================================================================\x1b[0m');
-  console.log(`Execution Mode: ${requestedTier !== null ? `Targeted Tier ${requestedTier}` : 'Full Suite (Tiers 1-9)'}`);
+  console.log(`Execution Mode: ${requestedTier !== null ? `Targeted Tier ${requestedTier}` : 'Full Suite (Tiers 1-10)'}`);
   console.log(`Target Directory: ${path.resolve(__dirname)}`);
   console.log('Timestamp:', new Date().toISOString());
 
@@ -152,8 +153,8 @@ Options:
     console.log(`  • ${sum.name.padEnd(62)} : ${passedStr} (total ${sum.total}) in ${sum.durationMs}ms ${thresholdStr}`);
   }
 
-  // Grand total threshold invariant defense: Milestone 3 requires >=388 tests (historical baselines: >=268, >=296, >=326 tests)
-  const MIN_GRAND_TOTAL_TESTS = 388; // Historical invariant: 326
+  // Grand total threshold invariant defense: Tiers 1-10 require >=418 tests (historical baselines: >=268, >=296, >=326, >=388 tests)
+  const MIN_GRAND_TOTAL_TESTS = 418; // Historical invariant: 388
   console.log('-------------------------------------------------------------------------');
   console.log(`Grand Total Tests Executed: \x1b[1m${grandTotalTests}\x1b[0m (Threshold: >=${MIN_GRAND_TOTAL_TESTS} tests; historical: >=326)`);
   console.log(`Total Passed: \x1b[1m\x1b[32m${grandTotalPassed}\x1b[0m`);

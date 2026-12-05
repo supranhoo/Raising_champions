@@ -198,7 +198,11 @@ function sha256(ascii) {
     }
     ascii = "";
   }
+  // Convert Unicode/UTF-16 strings into UTF-8 byte-string so non-ASCII passwords hash deterministically
   ascii = String(ascii);
+  try {
+    ascii = unescape(encodeURIComponent(ascii));
+  } catch (e) {}
 
   function rightRotate(value, amount) {
     return (value >>> amount) | (value << (32 - amount));
@@ -227,8 +231,7 @@ function sha256(ascii) {
   while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
   for (i = 0; i < ascii[lengthProperty]; i++) {
     j = ascii.charCodeAt(i);
-    if (j >> 8) return '';
-    words[i >> 2] |= j << ((3 - i) % 4) * 8;
+    words[i >> 2] |= (j & 255) << ((3 - i) % 4) * 8;
   }
   words[words[lengthProperty]] = ((asciiBitLength / maxWord) | 0);
   words[words[lengthProperty]] = (asciiBitLength) | 0;
@@ -284,32 +287,59 @@ function hashSecret(secret, salt) {
  * STRICT FAIL-CLOSED DESIGN: If lock acquisition fails or times out,
  * does NOT execute the mutating callback.
  */
+var _scriptLockDepth = 0;
+
+function escapeHtml_(str) {
+  return String(str === undefined || str === null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function formatDateKey_(val) {
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return val.toISOString().substring(0, 10);
+  }
+  const s = String(val || "").trim();
+  const isoMatch = s.match(/^(\d{4}-\d{2}-\d{2})/);
+  if (isoMatch) return isoMatch[1];
+  const parsed = new Date(s);
+  if (s && !isNaN(parsed.getTime())) {
+    return parsed.toISOString().substring(0, 10);
+  }
+  return s;
+}
+
 function withScriptLock(callback) {
   let lock = null;
-  let hasLock = false;
-  if (typeof LockService !== "undefined" && LockService && LockService.getScriptLock) {
+  let acquiredHere = false;
+  if (_scriptLockDepth === 0 && typeof LockService !== "undefined" && LockService && LockService.getScriptLock) {
     try {
       lock = LockService.getScriptLock();
       if (lock) {
         if (typeof lock.tryLock === "function") {
-          hasLock = lock.tryLock(10000);
+          acquiredHere = Boolean(lock.tryLock(10000));
         } else if (typeof lock.waitLock === "function") {
           lock.waitLock(10000);
-          hasLock = true;
+          acquiredHere = true;
         }
       }
     } catch (err) {
       if (typeof Logger !== "undefined") Logger.log("Lock acquisition error: " + (err ? err.message : ""));
       throw new Error("LOCK_ACQUISITION_FAILED: Could not acquire script lock: " + (err ? err.message : "Timeout"));
     }
-    if (!hasLock) {
+    if (!acquiredHere) {
       throw new Error("LOCK_ACQUISITION_FAILED: Timed out waiting for script lock after 10000ms");
     }
   }
+  _scriptLockDepth++;
   try {
     return callback();
   } finally {
-    if (lock && hasLock) {
+    _scriptLockDepth = Math.max(0, _scriptLockDepth - 1);
+    if (_scriptLockDepth === 0 && lock && acquiredHere) {
       try { lock.releaseLock(); } catch (e) {}
     }
   }
@@ -350,7 +380,7 @@ function doGet(e) {
       .addMetaTag("viewport", "width=device-width, initial-scale=1.0")
       .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
   } catch (err) {
-    return HtmlService.createHtmlOutput("<h3>Error loading Zoptro interface: " + err.message + "</h3>");
+    return HtmlService.createHtmlOutput("<h3>Error loading Zoptro interface: " + escapeHtml_(err ? err.message : "Unknown error") + "</h3>");
   }
 }
 
@@ -466,8 +496,9 @@ function initializeDatabase() {
       }
     }
 
-    // 2. Ensure all 13 sheets exist and have correct headers
-    const tableNames = Object.keys(SCHEMAS);
+    // 2. Ensure all 16 canonical sheets exist and have correct headers (skip alias properties)
+    const SCHEMA_ALIASES = { StudentContentCompletions: true, SyllabusCatalog: true };
+    const tableNames = Object.keys(SCHEMAS).filter(function(name) { return !SCHEMA_ALIASES[name]; });
     tableNames.forEach(function(tableName) {
       const expectedHeaders = SCHEMAS[tableName];
       let sheet = ss.getSheetByName(tableName);
@@ -863,6 +894,38 @@ function logActivity(userId, action, details, category, status) {
 // API ENDPOINTS & ROLE-BASED ACCESS CONTROL (RBAC)
 // =========================================================================
 
+function issueSessionToken_(user) {
+  const tok = "tok_" + user.id + "_" + new Date().getTime() + "_" + Math.random().toString(36).substring(2, 8);
+  try {
+    const cache = getScriptCache_();
+    if (cache && typeof cache.put === "function") {
+      cache.put("zoptro_sess_" + tok, JSON.stringify({
+        userId: String(user.id),
+        role: String(user.role).toLowerCase(),
+        issuedAt: Date.now()
+      }), 21600);
+    }
+  } catch (e) {}
+  return tok;
+}
+
+function validateSessionToken_(token, expectedUserId, expectedRole) {
+  if (!token) return null;
+  try {
+    const cache = getScriptCache_();
+    if (!cache || typeof cache.get !== "function") return null;
+    const raw = cache.get("zoptro_sess_" + String(token));
+    if (!raw) return false;
+    const parsed = JSON.parse(raw);
+    if (!parsed || !parsed.userId) return false;
+    if (expectedUserId && String(parsed.userId) !== String(expectedUserId)) return false;
+    if (expectedRole && String(parsed.role).toLowerCase() !== String(expectedRole).toLowerCase()) return false;
+    return parsed;
+  } catch (e) {
+    return false;
+  }
+}
+
 /**
  * Helper to sanitize user object (omits hashes).
  */
@@ -937,7 +1000,7 @@ function assertParentPairing(parentUserId, studentId) {
  */
 function ensureAdminUserInSheet() {
   try {
-    const ss = getSpreadsheet();
+    const ss = getSpreadsheet_();
     if (!ss) return null;
     const usersSheet = ss.getSheetByName("Users");
     if (!usersSheet) return null;
@@ -1079,7 +1142,7 @@ function signUpParent(payload) {
       success: true,
       user: sanitizeUser(newUser),
       pairingCode: pairingCode,
-      token: "tok_" + parentId + "_" + new Date().getTime()
+      token: issueSessionToken_(newUser)
     };
   });
 }
@@ -1137,7 +1200,7 @@ function signUpStudent(payload) {
       success: true,
       user: sanitizeUser(newUser),
       parentName: parent.fullName,
-      token: "tok_" + studentId + "_" + new Date().getTime()
+      token: issueSessionToken_(newUser)
     };
   });
 }
@@ -1170,7 +1233,12 @@ function loginUser(payload) {
       return { success: false, error: "USER_NOT_FOUND" };
     }
 
-    const validCred = (String(match.pinHash) === secretHash) || (String(match.passwordHash) === secretHash);
+    if (!secretHash) {
+      return { success: false, error: "INVALID_CREDENTIALS" };
+    }
+
+    const validCred = (Boolean(match.pinHash) && String(match.pinHash) === secretHash) ||
+                      (Boolean(match.passwordHash) && String(match.passwordHash) === secretHash);
     if (!validCred) {
       return { success: false, error: "INVALID_CREDENTIALS" };
     }
@@ -1182,7 +1250,7 @@ function loginUser(payload) {
     return {
       success: true,
       user: sanitizeUser(match),
-      token: "tok_" + match.id + "_" + new Date().getTime()
+      token: issueSessionToken_(match)
     };
   });
 }
@@ -1200,18 +1268,26 @@ function verifyRolePin(payload) {
   }
 
   const hashed = hashSecret(pin);
+  if (!hashed) {
+    return { success: false, verified: false, error: "INVALID_CREDENTIALS" };
+  }
 
-  // If switching to admin mode, verify admin's PIN/password
-  if (targetRole === "admin" || userId === "u_adm_demo") {
-    let customAdminPin = "";
-    try {
-      customAdminPin = PropertiesService.getScriptProperties().getProperty("ADMIN_PIN") || "";
-    } catch (e) {}
+  let customAdminPin = "";
+  try {
+    customAdminPin = PropertiesService.getScriptProperties().getProperty("ADMIN_PIN") || "";
+  } catch (e) {}
+
+  // Only perform master admin PIN check when targetRole is explicitly admin
+  if (targetRole === "admin") {
     const isMasterAdminPin = (customAdminPin && (pin === customAdminPin || hashed === hashSecret(customAdminPin))) ||
-      (!customAdminPin && (hashed === hashSecret("9999") || hashed === hashSecret("adminPass123") || hashed === hashSecret("admin123") || pin === "9999" || pin === "adminPass123" || pin === "admin123"));
+      (!customAdminPin && (hashed === hashSecret("9999") || hashed === hashSecret("adminPass123") || hashed === hashSecret("admin123")));
     if (isMasterAdminPin) {
       ensureAdminUserInSheet();
-      return { success: true, verified: true, verifiedRole: "admin" };
+      const adminTok = issueSessionToken_({ id: "u_adm_demo", role: "admin" });
+      return { success: true, verified: true, verifiedRole: "admin", token: adminTok };
+    }
+    if (customAdminPin) {
+      return { success: true, verified: false, error: "INVALID_ADMIN_PIN" };
     }
   }
 
@@ -1229,28 +1305,33 @@ function verifyRolePin(payload) {
   // If switching to parent mode, verify parent's PIN
   if (targetRole === "parent") {
     if (String(user.role).toLowerCase() === "parent") {
-      const verified = String(user.pinHash) === hashed || String(user.passwordHash) === hashed;
-      return { success: true, verified: verified };
+      const verified = (Boolean(user.pinHash) && String(user.pinHash) === hashed) || (Boolean(user.passwordHash) && String(user.passwordHash) === hashed);
+      const tok = verified ? issueSessionToken_(user) : null;
+      return { success: true, verified: verified, token: tok };
     } else {
       // User is student; look up linked parent
       const parent = users.find(function(u) { return String(u.id) === String(user.linkedParentId); });
       if (!parent) return { success: false, verified: false, error: "PARENT_NOT_FOUND" };
-      const verified = String(parent.pinHash) === hashed || String(parent.passwordHash) === hashed;
-      return { success: true, verified: verified };
+      const verified = (Boolean(parent.pinHash) && String(parent.pinHash) === hashed) || (Boolean(parent.passwordHash) && String(parent.passwordHash) === hashed);
+      const tok = verified ? issueSessionToken_(parent) : null;
+      return { success: true, verified: verified, token: tok };
     }
   }
 
-  // If switching to admin mode, verify admin's PIN/password
+  // If switching to admin mode, verify admin's stored hash (no hardcoded fallback if custom ADMIN_PIN is configured)
   if (targetRole === "admin") {
     if (String(user.role).toLowerCase() === "admin") {
-      const verified = String(user.pinHash) === hashed || String(user.passwordHash) === hashed || hashed === hashSecret("adminPass123") || hashed === hashSecret("admin123") || hashed === hashSecret("9999");
-      return { success: true, verified: verified, verifiedRole: "admin" };
+      const verified = (Boolean(user.pinHash) && String(user.pinHash) === hashed) ||
+        (Boolean(user.passwordHash) && String(user.passwordHash) === hashed) ||
+        (!customAdminPin && (hashed === hashSecret("adminPass123") || hashed === hashSecret("admin123") || hashed === hashSecret("9999")));
+      const tok = verified ? issueSessionToken_(user) : null;
+      return { success: true, verified: verified, verifiedRole: "admin", token: tok };
     }
     return { success: false, verified: false, error: "ROLE_MISMATCH: User is not an admin." };
   }
 
   // Student PIN verification
-  const verified = String(user.pinHash) === hashed;
+  const verified = Boolean(user.pinHash) && String(user.pinHash) === hashed;
   return { success: true, verified: verified };
 }
 
@@ -1303,11 +1384,17 @@ function getHabitsAndQuests(payload) {
   });
 
   const habitsWithStatus = activeHabits.map(function(h) {
-    const todaysSub = targetStudentId ? submissions.find(function(s) {
-      return String(s.questId) === String(h.id) &&
-             String(s.studentId) === String(targetStudentId) &&
-             String(s.submittedAt).substring(0, 10) === todayStr;
-    }) : null;
+    let todaysSub = null;
+    if (targetStudentId) {
+      const matchingSubs = submissions.filter(function(s) {
+        return String(s.questId) === String(h.id) &&
+               String(s.studentId) === String(targetStudentId) &&
+               String(s.submittedAt).substring(0, 10) === todayStr;
+      });
+      if (matchingSubs.length > 0) {
+        todaysSub = matchingSubs[matchingSubs.length - 1];
+      }
+    }
 
     return {
       id: String(h.id),
@@ -1342,7 +1429,7 @@ function submitQuestCompletion(payload) {
     }
 
     const users = getSheetRecords("Users");
-    const student = users.find(function(u) { return String(u.id) === studentId; });
+    const student = users.find(function(u) { return String(u.id) === studentId && String(u.role).toLowerCase() === "student"; });
     if (!student) return { success: false, error: "STUDENT_NOT_FOUND" };
 
     const habits = getSheetRecords("HabitsQuests");
@@ -1446,6 +1533,9 @@ function saveHabit(payload) {
 
     const existing = getSheetRecords("HabitsQuests").find(function(h) { return String(h.id) === habitId; });
     if (existing) {
+      if (existing.parentUserId && String(existing.parentUserId) !== String(parentUserId)) {
+        return { success: false, error: "UNAUTHORIZED: Cannot modify another family's habit.", code: 403 };
+      }
       updateSheetRecord("HabitsQuests", "id", habitId, item);
     } else {
       appendSheetRecord("HabitsQuests", item);
@@ -1468,6 +1558,14 @@ function deleteHabit(payload) {
       assertParent(parentUserId);
     } catch (err) {
       return { success: false, error: err.message };
+    }
+
+    const existing = getSheetRecords("HabitsQuests").find(function(h) { return String(h.id) === habitId; });
+    if (!existing) {
+      return { success: false, error: "HABIT_NOT_FOUND" };
+    }
+    if (existing.parentUserId && String(existing.parentUserId) !== String(parentUserId)) {
+      return { success: false, error: "UNAUTHORIZED: Cannot archive another family's habit.", code: 403 };
     }
 
     const updated = updateSheetRecord("HabitsQuests", "id", habitId, { isArchived: true });
@@ -1783,12 +1881,26 @@ function submitRedemptionRequest(payload) {
     }
 
     const users = getSheetRecords("Users");
-    const student = users.find(function(u) { return String(u.id) === studentId; });
+    const student = users.find(function(u) { return String(u.id) === studentId && String(u.role).toLowerCase() === "student"; });
     if (!student) return { success: false, error: "STUDENT_NOT_FOUND" };
+
+    // Respect parental governance permissions
+    let stuPerms = {};
+    if (student.parentalPermissions) {
+      try {
+        stuPerms = typeof student.parentalPermissions === "string" ? JSON.parse(student.parentalPermissions) : student.parentalPermissions;
+      } catch (e) {}
+    }
+    if (stuPerms && (stuPerms.allowRewardRedemptions === false || stuPerms.allowRewardRedemption === false)) {
+      return { success: false, error: "UNAUTHORIZED: Reward redemptions are paused by parent.", code: 403 };
+    }
 
     const rewards = getSheetRecords("RewardsCatalog");
     const reward = rewards.find(function(r) { return String(r.id) === rewardId; });
     if (!reward) return { success: false, error: "REWARD_NOT_FOUND" };
+    if (reward.parentUserId && String(reward.parentUserId) !== "u_par_demo" && student.linkedParentId && String(reward.parentUserId) !== String(student.linkedParentId)) {
+      return { success: false, error: "UNAUTHORIZED: Reward belongs to another family.", code: 403 };
+    }
 
     const isRewardArchived = reward.isArchived === true || String(reward.isArchived).toLowerCase() === "true";
     if (isRewardArchived) {
@@ -1875,6 +1987,9 @@ function manageRewardItem(payload) {
 
     const existing = getSheetRecords("RewardsCatalog").find(function(r) { return String(r.id) === rewardId; });
     if (existing) {
+      if (existing.parentUserId && String(existing.parentUserId) !== String(parentUserId)) {
+        return { success: false, error: "UNAUTHORIZED: Cannot modify another family's reward.", code: 403 };
+      }
       updateSheetRecord("RewardsCatalog", "id", rewardId, item);
     } else {
       appendSheetRecord("RewardsCatalog", item);
@@ -2040,10 +2155,30 @@ function getActivityLogs(payload) {
   const userId = payload && payload.userId ? String(payload.userId) : "";
   const role = payload && payload.role ? String(payload.role).toLowerCase() : "";
 
+  const users = getSheetRecords("Users");
+  let allowedIds = null;
+  if (userId) {
+    const caller = users.find(function(u) { return String(u.id) === userId; });
+    if (caller && String(caller.role).toLowerCase() === "admin") {
+      allowedIds = null;
+    } else if (role === "parent" || (caller && String(caller.role).toLowerCase() === "parent")) {
+      allowedIds = {};
+      allowedIds[userId] = true;
+      users.forEach(function(u) {
+        if (String(u.linkedParentId) === userId) allowedIds[String(u.id)] = true;
+      });
+    } else {
+      allowedIds = {};
+      allowedIds[userId] = true;
+    }
+  } else if (role === "parent") {
+    return { success: false, error: "UNAUTHORIZED: Parent userId required.", code: 403 };
+  }
+
   const logs = getSheetRecords("ActivityLogs");
   const filtered = logs.filter(function(l) {
-    if (!userId || role === "parent") return true;
-    return String(l.userId) === userId;
+    if (!allowedIds) return true;
+    return Boolean(allowedIds[String(l.userId)]);
   }).map(function(l) {
     return {
       id: String(l.id),
@@ -2090,7 +2225,7 @@ function awardParentBonus(payload) {
     const category = payload && payload.category ? String(payload.category) : "respect";
 
     const users = getSheetRecords("Users");
-    const student = users.find(function(u) { return String(u.id) === studentId; });
+    const student = users.find(function(u) { return String(u.id) === studentId && String(u.role).toLowerCase() === "student"; });
     if (!student) return { success: false, error: "STUDENT_NOT_FOUND" };
 
     const currentCoins = Number.isFinite(Number(student.coins)) ? Number(student.coins) : 0;
@@ -2157,7 +2292,7 @@ function triggerEmailDigest(payload) {
 
   if (children.length === 0) {
     body += "<div style='padding: 15px; background-color: #F4F2EA; border: 1px solid #DED9D3; border-radius: 0px;'>";
-    body += "<p style='margin: 0; color: #09293D;'>No student cadet profiles currently linked. Share your family pairing code: <strong>" + (parent.pairingCode || "N/A") + "</strong>.</p>";
+    body += "<p style='margin: 0; color: #09293D;'>No student cadet profiles currently linked. Share your family pairing code: <strong>" + escapeHtml_(parent.pairingCode || "N/A") + "</strong>.</p>";
     body += "</div>";
   } else {
     children.forEach(function(child) {
@@ -2169,7 +2304,7 @@ function triggerEmailDigest(payload) {
       }).length;
 
       body += "<div style='margin-bottom: 16px; padding: 16px; background-color: #F4F2EA; border: 1px solid #09293D; border-radius: 0px;'>";
-      body += "<h3 style='margin: 0 0 10px 0; color: #09293D; font-size: 16px; border-bottom: 1px solid #09293D; padding-bottom: 6px;'>👤 " + (child.fullName || "Cadet") + "</h3>";
+      body += "<h3 style='margin: 0 0 10px 0; color: #09293D; font-size: 16px; border-bottom: 1px solid #09293D; padding-bottom: 6px;'>👤 " + escapeHtml_(child.fullName || "Cadet") + "</h3>";
       body += "<table style='width: 100%; border-collapse: collapse; font-size: 14px;'>";
       body += "<tr>";
       body += "<td style='padding: 4px 0;'><strong>Focus Coins:</strong> " + (Number(child.coins) || 0) + " 🪙</td>";
@@ -2276,11 +2411,14 @@ function updateWalletCoins(deltaCoins, deltaXp, reason, type, status, parentUser
     const isParentAuthorized = Boolean(parentUserId);
     const reasonStr = String(reason || "").toLowerCase();
     const isVerifiedSystemDrill = (String(status) === "Verified" || String(status) === "✅ Verified" || String(status) === "✅ Parent Awarded") 
-      && coinsNum <= 25 
+      && coinsNum > 0
+      && coinsNum <= 25
+      && xpNum >= 0
+      && xpNum <= 50
       && !reasonStr.includes("student injected")
       && !reasonStr.includes("student injected coins");
 
-    if (coinsNum > 0 && !isParentAuthorized && !isVerifiedSystemDrill) {
+    if (!isParentAuthorized && !isVerifiedSystemDrill) {
       return {
         success: false,
         error: "UNAUTHORIZED: Arbitrary unverified coin awards are blocked. Parental verification or verified drill status required."
@@ -2478,7 +2616,11 @@ const CONTENT_TABLE_MAP = {
   curriculum_quiz: "CurriculumQuizzes",
   curriculum_quizzes: "CurriculumQuizzes",
   curriculumquiz: "CurriculumQuizzes",
-  curriculumquizzes: "CurriculumQuizzes"
+  curriculumquizzes: "CurriculumQuizzes",
+  habits: "HabitsQuests",
+  habit: "HabitsQuests",
+  habits_quests: "HabitsQuests",
+  habitsquests: "HabitsQuests"
 };
 
 function formatContentItemForClient(item, contentType) {
@@ -2529,7 +2671,12 @@ function formatContentItemForClient(item, contentType) {
   if (clone.examTrack && !clone.examCategory) clone.examCategory = clone.examTrack;
 
   clone.orderIndex = Number(clone.orderIndex) || 0;
-  clone.isActive = String(clone.isActive).toLowerCase() === "true" || clone.isActive === true;
+  if (contentType === "HabitsQuests" || clone.isArchived !== undefined) {
+    const isArch = String(clone.isArchived).toLowerCase() === "true" || clone.isArchived === true;
+    clone.isActive = clone.isActive !== undefined ? (String(clone.isActive).toLowerCase() === "true" || clone.isActive === true) : !isArch;
+  } else {
+    clone.isActive = String(clone.isActive).toLowerCase() === "true" || clone.isActive === true;
+  }
   clone.points = Number(clone.points) || 20;
   clone.xp = Number(clone.xp) || 40;
 
@@ -2617,7 +2764,7 @@ function saveAdminContentItem(payload) {
     }
 
     // CBSE/NCERT Grade Validation for content tables requiring grade
-    if (tableName !== "StoryQuestions") {
+    if (tableName !== "StoryQuestions" && tableName !== "HabitsQuests") {
       if (itemData.grade) {
         const normGrade = normalizeGrade(itemData.grade);
         if (!normGrade && String(itemData.grade).toLowerCase() !== "all") {
@@ -2630,7 +2777,7 @@ function saveAdminContentItem(payload) {
     }
 
     // Required fields per content type
-    if ((tableName === "Stories" || tableName === "EQScenarios") && !itemData.title) {
+    if ((tableName === "Stories" || tableName === "EQScenarios" || tableName === "HabitsQuests") && !itemData.title) {
       return { success: false, error: "MISSING_TITLE: Title is required.", code: 400 };
     }
     if (tableName === "StoryQuestions" && (!itemData.storyId || !(itemData.questionText || itemData.question))) {
@@ -2686,12 +2833,32 @@ function saveAdminContentItem(payload) {
       targetId = targetId || (prefix + "_" + new Date().getTime() + "_" + Math.floor(Math.random() * 1000));
       savedRecord = Object.assign({}, itemData, {
         id: targetId,
+        parentUserId: tableName === "HabitsQuests" ? (itemData.parentUserId || "u_par_demo") : itemData.parentUserId,
+        isArchived: tableName === "HabitsQuests" ? Boolean(itemData.isArchived) : itemData.isArchived,
         isActive: itemData.isActive !== undefined ? Boolean(itemData.isActive) : true,
         orderIndex: Number(itemData.orderIndex) || (existingRecords.length + 1),
         createdAt: itemData.createdAt || now,
         updatedAt: now
       });
       appendSheetRecord(tableName, savedRecord);
+    }
+
+    // Cascade-save linked StoryQuestions if provided on Stories save
+    if (tableName === "Stories" && Array.isArray(itemData.questions) && itemData.questions.length > 0) {
+      itemData.questions.forEach(function(sq, idx) {
+        if (!sq || !(sq.questionText || sq.question)) return;
+        const qRecord = {
+          id: sq.id || ("sq_" + targetId + "_" + (idx + 1) + "_" + new Date().getTime()),
+          storyId: targetId,
+          questionText: sq.questionText || sq.question,
+          optionsJson: typeof sq.optionsJson === "string" ? sq.optionsJson : JSON.stringify(sq.options || []),
+          correctOptionIndex: Number(sq.correctOptionIndex !== undefined ? sq.correctOptionIndex : (sq.correctAnswerIndex || 0)),
+          explanation: sq.explanation || "",
+          orderIndex: idx + 1,
+          createdAt: now
+        };
+        appendSheetRecord("StoryQuestions", qRecord);
+      });
     }
 
     logActivity(adminUserId, "ADMIN_CONTENT_SAVE", "Saved " + contentType + " item: " + (savedRecord.title || savedRecord.id), "cms", "VERIFIED");
@@ -2732,10 +2899,10 @@ function toggleContentActiveStatus(payload) {
       return { success: false, error: "ITEM_NOT_FOUND: Item " + itemId + " not found.", code: 404 };
     }
 
-    updateSheetRecord(tableName, "id", itemId, {
-      isActive: isActive,
-      updatedAt: new Date().toISOString()
-    });
+    const updates = tableName === "HabitsQuests"
+      ? { isArchived: !isActive }
+      : { isActive: isActive, updatedAt: new Date().toISOString() };
+    updateSheetRecord(tableName, "id", itemId, updates);
 
     logActivity(adminUserId, "ADMIN_CONTENT_TOGGLE", "Toggled " + contentType + " " + itemId + " isActive=" + isActive, "cms", "VERIFIED");
 
@@ -3157,20 +3324,21 @@ function getStudentAnswerSheet(payload) {
     return { success: false, error: "STUDENT_NOT_FOUND" };
   }
 
-  // Permission validation
+  // Permission validation (fail-closed when callerId is supplied)
   if (callerId) {
     const caller = users.find(function(u) { return String(u.id) === callerId; });
-    if (caller) {
-      const callerRole = String(caller.role).toLowerCase();
-      if (callerRole === "parent") {
-        try {
-          assertParentPairing(callerId, studentId);
-        } catch (err) {
-          return { success: false, error: err.message, code: 403 };
-        }
-      } else if (callerRole === "student" && callerId !== studentId) {
-        return { success: false, error: "UNAUTHORIZED: Cannot view another student's answer sheet.", code: 403 };
+    if (!caller) {
+      return { success: false, error: "UNAUTHORIZED: Unknown caller identity.", code: 403 };
+    }
+    const callerRole = String(caller.role).toLowerCase();
+    if (callerRole === "parent") {
+      try {
+        assertParentPairing(callerId, studentId);
+      } catch (err) {
+        return { success: false, error: err.message, code: 403 };
       }
+    } else if (callerRole === "student" && callerId !== studentId) {
+      return { success: false, error: "UNAUTHORIZED: Cannot view another student's answer sheet.", code: 403 };
     }
   }
 
@@ -3220,16 +3388,18 @@ function getNextPersonalizedCurriculum(payload) {
     return { success: false, error: "STUDENT_NOT_FOUND" };
   }
 
-  const effectiveGrade = student.gradeClass || "Class 3";
+  const effectiveGrade = normalizeGrade(student.gradeClass) || "Class 3";
+  const normReqSubject = subject ? normalizeSubject(subject) : null;
   let canonicalType = "CurriculumQuizzes";
   if (/daily/i.test(contentType) || /gk/i.test(contentType)) canonicalType = "DailyKnowledge";
   else if (/story/i.test(contentType) || /lore/i.test(contentType)) canonicalType = "Stories";
   else if (/eq/i.test(contentType)) canonicalType = "EQScenarios";
 
   const allContent = getSheetRecords(canonicalType).filter(function(item) {
-    const gradeMatch = !item.grade || String(item.grade).toLowerCase() === effectiveGrade.toLowerCase();
-    const activeMatch = item.isActive !== false && item.isActive !== "false" && item.isActive !== 0;
-    const subjectMatch = !subject || !item.subject || String(item.subject).toLowerCase() === subject;
+    const itemGradeNorm = normalizeGrade(item.grade);
+    const gradeMatch = Boolean(itemGradeNorm) && itemGradeNorm === effectiveGrade;
+    const activeMatch = item.isActive !== false && String(item.isActive).toLowerCase() !== "false" && item.isActive !== 0;
+    const subjectMatch = !normReqSubject || normalizeSubject(item.subject) === normReqSubject;
     return gradeMatch && activeMatch && subjectMatch;
   });
 
@@ -3237,8 +3407,13 @@ function getNextPersonalizedCurriculum(payload) {
     return (parseInt(a.orderIndex, 10) || 0) - (parseInt(b.orderIndex, 10) || 0);
   });
 
+  const allowedContentIds = {};
+  allContent.forEach(function(item) { allowedContentIds[String(item.id)] = true; });
+
   const completions = getSheetRecords("StudentCompletions").filter(function(c) {
-    return String(c.studentId) === student.id && (String(c.contentType) === canonicalType || String(c.contentType) === contentType);
+    return String(c.studentId) === student.id &&
+      (String(c.contentType) === canonicalType || String(c.contentType) === contentType) &&
+      allowedContentIds[String(c.contentId)];
   });
   const completedIds = completions.map(function(c) { return String(c.contentId); });
 
@@ -3468,11 +3643,11 @@ function recordGrowthEvent(payload) {
     }
 
     const now = new Date().toISOString();
-    const today = (eventPayload && eventPayload.date) ? String(eventPayload.date).substring(0, 10) : now.substring(0, 10);
+    const today = (eventPayload && eventPayload.date) ? formatDateKey_(eventPayload.date).substring(0, 10) : now.substring(0, 10);
 
     const growthProfiles = getSheetRecords("StudentGrowthProfiles");
     let profile = growthProfiles.find(function(p) {
-      return String(p.studentId) === studentId && String(p.date) === today;
+      return String(p.studentId) === studentId && formatDateKey_(p.date) === today;
     });
 
     let isNew = false;
@@ -3501,14 +3676,15 @@ function recordGrowthEvent(payload) {
 
     // Process event
     if (eventType === "FOCUS_SPRINT" || eventType === "FOCUS_COMPLETED") {
-      const added = Number(eventPayload.minutes || eventPayload.durationMins || eventPayload.focusMinutes || 25);
+      const rawAdded = Number(eventPayload.minutes || eventPayload.durationMins || eventPayload.focusMinutes || 25);
+      const added = Number.isFinite(rawAdded) ? Math.min(240, Math.max(0, rawAdded)) : 25;
       profile.focusMinutes = Math.max(0, Number(profile.focusMinutes || 0) + added);
     } else if (eventType === "QUEST_APPROVED" || eventType === "HABIT_COMPLETED") {
       if (eventPayload.adherenceRate !== undefined) {
         profile.habitRate = Math.min(100, Math.max(0, Math.round(Number(eventPayload.adherenceRate))));
       } else {
         const habits = getSheetRecords("HabitsQuests").filter(function(h) {
-          return String(h.parentUserId) === String(student.linkedParentId) && !h.isArchived;
+          return String(h.parentUserId) === String(student.linkedParentId) && String(h.isArchived).toLowerCase() !== "true";
         });
         const subs = getSheetRecords("SubmissionsQueue").filter(function(s) {
           return String(s.studentId) === studentId && String(s.status) === "APPROVED" && String(s.reviewedAt).startsWith(today);
@@ -3630,12 +3806,12 @@ function getLongitudinalProfile(payload) {
   const todayStr = now.toISOString().substring(0, 10);
 
   const filtered = studentProfiles.filter(function(p) {
-    const d = String(p.date);
+    const d = formatDateKey_(p.date);
     return d >= cutoff && d <= todayStr;
   });
 
   filtered.sort(function(a, b) {
-    return String(a.date).localeCompare(String(b.date));
+    return formatDateKey_(a.date).localeCompare(formatDateKey_(b.date));
   });
 
   let totalFocusMinutes = 0;
@@ -3672,7 +3848,7 @@ function getLongitudinalProfile(payload) {
     }
 
     return {
-      date: String(r.date),
+      date: formatDateKey_(r.date),
       focusMinutes: fMins,
       habitRate: hRate,
       academicScore: aScore,
@@ -3895,7 +4071,7 @@ function signUpFamilyOnboarding(payload) {
       success: true,
       parent: sanitizeUser(parentUser),
       pairingCode: pairingCode,
-      token: "tok_" + parentId + "_" + new Date().getTime(),
+      token: issueSessionToken_(parentUser),
       children: provisionedChildren.map(sanitizeUser)
     };
   });
@@ -4256,7 +4432,11 @@ function setCachedGeminiResponse(fingerprint, data, ttlSeconds) {
       candidateTokens: Number(data.candidateTokens) || 0,
       totalTokens: Number(data.totalTokens !== undefined ? data.totalTokens : ((data.promptTokens || 0) + (data.candidateTokens || 0)))
     };
-    cache.put(cacheKey, JSON.stringify(payloadToStore), effectiveTtl);
+    const serializedPayload = JSON.stringify(payloadToStore);
+    if (serializedPayload.length >= 95000) {
+      return false;
+    }
+    cache.put(cacheKey, serializedPayload, effectiveTtl);
     return true;
   } catch (err) {
     if (typeof Logger !== "undefined") {
@@ -4544,8 +4724,17 @@ function checkAndIncrementRateLimit(model, consume) {
  * Transports HTTP POST request to Google AI Studio via UrlFetchApp with muteHttpExceptions: true.
  */
 function executeGeminiApiCall(model, apiKey, payloadJson) {
+  if (!/^[a-zA-Z0-9._-]+$/.test(String(model || ""))) {
+    return {
+      success: false,
+      statusCode: 400,
+      error: "INVALID_MODEL: Unsupported Gemini model identifier.",
+      bodyText: "",
+      durationMs: 0
+    };
+  }
   const url = "https://generativelanguage.googleapis.com/v1beta/models/" +
-              encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(apiKey);
+              encodeURIComponent(model) + ":generateContent";
 
   const fetchService = getUrlFetchApp_();
   if (!fetchService) {
@@ -4561,6 +4750,7 @@ function executeGeminiApiCall(model, apiKey, payloadJson) {
   const options = {
     method: "post",
     contentType: "application/json",
+    headers: { "x-goog-api-key": String(apiKey || "") },
     payload: JSON.stringify(payloadJson),
     muteHttpExceptions: true,
     validateHttpsCertificates: true
@@ -4662,6 +4852,9 @@ function generateCurriculumQuestionsWithGemini(payload) {
   }
 
   const model = p.model ? String(p.model).trim() : "gemini-1.5-flash";
+  if (!/^[a-zA-Z0-9._-]+$/.test(model)) {
+    return { success: false, error: "INVALID_MODEL: Model identifier contains invalid characters.", code: 400 };
+  }
   const gradeClass = normalizeGrade(p.gradeClass || p.grade) || "Class 3";
   const subject = p.subject ? String(p.subject).trim() : "General Science";
   const chapter = p.chapter ? String(p.chapter).trim() : "General";
@@ -4676,14 +4869,16 @@ function generateCurriculumQuestionsWithGemini(payload) {
   if (!p.forceRefresh) {
     const cachedData = getCachedGeminiResponse(fingerprint);
     if (cachedData && Array.isArray(cachedData.items) && cachedData.items.length > 0) {
-      // Increment persistent cache hit counter in PropertiesService
-      const props = getScriptProperties_();
-      if (props && typeof props.getProperty === "function") {
-        try {
-          const currentHits = parseInt(props.getProperty("gemini_cache_hits_count") || "0", 10);
-          props.setProperty("gemini_cache_hits_count", String(currentHits + 1));
-        } catch (propErr) {}
-      }
+      // Increment persistent cache hit counter safely under script lock
+      withScriptLock(function() {
+        const props = getScriptProperties_();
+        if (props && typeof props.getProperty === "function") {
+          try {
+            const currentHits = parseInt(props.getProperty("gemini_cache_hits_count") || "0", 10);
+            props.setProperty("gemini_cache_hits_count", String(currentHits + 1));
+          } catch (propErr) {}
+        }
+      });
 
       // Record 0-token hit in Table 15 GeminiTokenLogs
       recordGeminiTokenUsageLog({
@@ -4723,7 +4918,30 @@ function generateCurriculumQuestionsWithGemini(payload) {
     }
   }
 
-  // 3. Sliding-Window Rate Limiting (15 RPM / 1,500 RPD) - Consumes 1 quota token
+  // 3. API Key Resolution BEFORE consuming rate-limit quota
+  let apiKey = "";
+  const props = getScriptProperties_();
+  if (props && typeof props.getProperty === "function") {
+    try { apiKey = props.getProperty("GEMINI_API_KEY"); } catch (e) {}
+  }
+  if (!apiKey && p.apiKey) {
+    apiKey = String(p.apiKey).trim();
+  }
+  if (!apiKey) {
+    const nonConsumingRateStatus = checkAndIncrementRateLimit(model, false);
+    return {
+      success: false,
+      error: "MISSING_API_KEY: Gemini API key not found in ScriptProperties ('GEMINI_API_KEY') or payload.apiKey.",
+      code: 401,
+      rateLimits: {
+        rpmRemaining: nonConsumingRateStatus.rpmRemaining,
+        dailyRemaining: nonConsumingRateStatus.dailyRemaining,
+        retryAfterSeconds: nonConsumingRateStatus.retryAfterSeconds || 0
+      }
+    };
+  }
+
+  // 4. Sliding-Window Rate Limiting (15 RPM / 1,500 RPD) - Consumes 1 quota token
   const rateLimitDecision = checkAndIncrementRateLimit(model, true);
   if (!rateLimitDecision.allowed) {
     recordGeminiTokenUsageLog({
@@ -4750,28 +4968,6 @@ function generateCurriculumQuestionsWithGemini(payload) {
         rpmRemaining: rateLimitDecision.rpmRemaining,
         dailyRemaining: rateLimitDecision.dailyRemaining,
         retryAfterSeconds: rateLimitDecision.retryAfterSeconds
-      }
-    };
-  }
-
-  // 4. API Key Resolution
-  let apiKey = "";
-  const props = getScriptProperties_();
-  if (props && typeof props.getProperty === "function") {
-    try { apiKey = props.getProperty("GEMINI_API_KEY"); } catch (e) {}
-  }
-  if (!apiKey && p.apiKey) {
-    apiKey = String(p.apiKey).trim();
-  }
-  if (!apiKey) {
-    return {
-      success: false,
-      error: "MISSING_API_KEY: Gemini API key not found in ScriptProperties ('GEMINI_API_KEY') or payload.apiKey.",
-      code: 401,
-      rateLimits: {
-        rpmRemaining: rateLimitDecision.rpmRemaining,
-        dailyRemaining: rateLimitDecision.dailyRemaining,
-        retryAfterSeconds: rateLimitDecision.retryAfterSeconds || 0
       }
     };
   }
@@ -5509,6 +5705,9 @@ function seedCurriculumCatalog(payloadOrAdminId, optionalOptions) {
           cache.remove("curriculum_cat_all_all");
           VALID_CBSE_GRADES.forEach(function(g) {
             cache.remove("curriculum_cat_" + g.replace(/\s+/g, "_") + "_all");
+            ["mathematics", "science", "social_science", "english", "hindi", "evs"].forEach(function(s) {
+              cache.remove("curriculum_cat_" + g.replace(/\s+/g, "_") + "_" + s);
+            });
           });
         }
       } catch (e) {

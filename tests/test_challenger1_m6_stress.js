@@ -1082,16 +1082,16 @@ async function runTestSuite() {
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
 
     sandbox.switchTab('landing');
-    assert.strictEqual(domElements['pageEyebrow'].innerText, 'MISSION CONTROL PORTAL');
-    assert.strictEqual(domElements['pageTitle'].innerText, 'Empowering Young Champions.');
-    assert.ok(domElements['pageDescription'].innerText.includes('Student Learning Space'));
+    assert.strictEqual(domElements['pageEyebrow'].innerText, '🌟 WELCOME TO ZOPTRO KIDS');
+    assert.strictEqual(domElements['pageTitle'].innerText, 'Focus, Learn & Level Up! 🚀');
+    assert.ok(domElements['pageDescription'].innerText.includes('Olympiads'));
 
     sandbox.switchTab('dashboard');
-    assert.strictEqual(domElements['pageEyebrow'].innerText, 'YOUR DAILY OVERVIEW');
-    assert.strictEqual(domElements['pageTitle'].innerText, 'Small steps. Real progress.');
+    assert.strictEqual(domElements['pageEyebrow'].innerText, '🚀 STUDENT ADVENTURE DECK');
+    assert.strictEqual(domElements['pageTitle'].innerText, 'Hey Champion! Ready to Explore? 🎯');
 
     sandbox.switchTab('vault');
-    assert.strictEqual(domElements['pageEyebrow'].innerText, 'RECOGNISE YOUR PROGRESS');
+    assert.strictEqual(domElements['pageEyebrow'].innerText, '🎁 TREASURE VAULT');
   });
 
   console.log('\n=========================================================================');

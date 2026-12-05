@@ -1,11 +1,8 @@
-# TEST READY: Zoptro Automated E2E Test Suite (Milestone 4 — Tiers 1–6 + Adversarial & Static Audits)
+# TEST READY: ZOPTRO Kids Automated E2E Test Suite (Tiers 1–10 + Standalone Security & Static Audits)
 
 **Status**: READY & FULLY VERIFIED (100% PASS RATE)  
-**Timestamp**: 2026-11-06T01:25:00Z  
-**Test Writer**: `test_writer_m4` (E2E Test Suite Specialist and Writer)  
-**Total Tests in Master Runner**: 268 Tests (100% Passing, Exit Code 0)  
-**Total Verifications Across All Suites**: 335 Tests (100% Passing, Exit Code 0)  
-**Target Coverage Threshold**: Minimum 268 tests in runner + static zero-hardcode check + adversarial gates (ALL EXCEEDED)  
+**Total Tests in Master Runner**: 418 Tests (Tiers 1–10, 100% Passing, Exit Code 0)  
+**Target Coverage Threshold**: Minimum 418 tests in runner + static zero-hardcode check + standalone adversarial gates (ALL MET)  
 
 ---
 
@@ -24,7 +21,11 @@ The complete opaque-box automated test harness is located in `tests/` and requir
 | `tests/tier4_real_world_scenarios.test.js` | **Tier 4**: Realistic multi-step end-to-end user workflows and lifecycle scenarios | 6 | 6 | **6 / 6 PASS** |
 | `tests/test_multichild_backend_and_isolation.js` | **Tier 5**: 1-to-N Multi-Child Backend & State Isolation (wallets, quests, escrow, concurrency) | 30 | 30 | **30 / 30 PASS** |
 | `tests/test_multichild_frontend_hq.js` | **Tier 6**: 1-to-N Multi-Child Frontend SPA, Parent HQ Switcher (<10ms), and Brand Compliance | 22 | 22 | **22 / 22 PASS** |
-| **MASTER RUNNER TOTAL** | **Master Runner Execution (`node tests/run_tests.js`)** | **268** | **268** | **268 / 268 PASS (100%)** |
+| `tests/test_milestone6_landing_page.js` | **Tier 7**: Dedicated Branded Landing Page & Global Navigation | 28 | 28 | **28 / 28 PASS** |
+| `tests/test_gemini_content_generation.js` | **Tier 8**: Gemini Content Generation & Quota Controls | 30 | 47 | **47 / 47 PASS** |
+| `tests/test_curriculum_catalog.js` | **Tier 9**: CBSE/NCERT Curriculum Catalog (548 items) & Studio Integration | 45 | 51 | **51 / 51 PASS** |
+| `tests/test_audit_remediation_regression.js` | **Tier 10**: Audit Remediation (Batch 1–3) & v14–v19 Regression Suite | 24 | 24 | **24 / 24 PASS** |
+| **MASTER RUNNER TOTAL** | **Master Runner Execution (`node tests/run_tests.js`)** | **418** | **418** | **418 / 418 PASS (100%)** |
 | `tests/test_zero_hardcoded_content.js` | **Static & Dynamic Analysis**: Zero hardcoded content audit (AST/regex, dynamic containers, mock parity) | 32 | 32 | **32 / 32 PASS (100%)** |
 | `tests/test_challenger1_m3_adversarial.js` | **Adversarial Gate 1**: Admin CMS RBAC bypass, lock protection, family onboarding abuse vectors | 22 | 22 | **22 / 22 PASS (100%)** |
 | `tests/test_challenger2_m3_adversarial.js` | **Adversarial Gate 2**: Longitudinal SVG rendering, <10ms child switching stress, zero cross-grade leakage | 13 | 13 | **13 / 13 PASS (100%)** |
@@ -34,7 +35,7 @@ The complete opaque-box automated test harness is located in `tests/` and requir
 
 ## 2. How to Run the Tests
 
-### Execute Master E2E Suite (Tiers 1–6)
+### Execute Master E2E Suite (Tiers 1–10)
 ```bash
 node tests/run_tests.js
 ```
@@ -271,4 +272,4 @@ Execution Time: 125ms
 
 ## 8. Readiness Declaration
 
-The test suite is **fully ready and published**. The master test runner `node tests/run_tests.js` executes 268 automated tests covering all 19 functional features, boundary values, pairwise combinations, real-world lifecycle workflows, multi-child backend isolation, and Parent HQ frontend reactivity, passing with 100% success and exit code 0.
+The test suite is **fully ready and verified**. The master test runner `node tests/run_tests.js` executes 418 automated tests across Tiers 1–10 covering all core features, multi-child isolation, Landing Page, Gemini Studio, CBSE/NCERT Curriculum Catalog, and Audit Remediation regressions, passing with 100% success and exit code 0.

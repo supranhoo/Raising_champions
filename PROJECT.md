@@ -1,8 +1,8 @@
-# Project: Zoptro 1-to-N Parent-to-Children Architecture Upgrade
+# Project: ZOPTRO Kids Multi-User Learning & Family Mission HQ Platform
 
 ## Architecture
-Zoptro is a dual-user (Student and Parent) web application designed for Google Apps Script deployment with a built-in local browser mock fallback.
-This project upgrades Zoptro from a single-child model to a **1-to-N parent-to-children relational architecture**, allowing any parent to link and monitor multiple children separately with individual profiles, wallets, streaks, quests, and rewards, with strict RBAC enforcement, LockService concurrency protection, and full adherence to the Zoptro Brand Expression System Guidelines (zero border-radius, Outfit/Figtree typography, and official Zoptro color palette).
+ZOPTRO Kids is a multi-role (Student, Parent, and Admin) learning platform built for Google Apps Script deployment backed by a 16-table relational Google Sheets store and a full-parity local browser simulation (`BrowserMockBackend`).
+It supports a **1-to-N parent-to-children relational architecture**, allowing families to manage multiple children across Class 1–Class 10 with isolated profiles, wallets, streaks, daily GK, CBSE/NCERT curriculum studios, timed PYQP mock practice, Hero Stories & EQ Lab, verification queues, and longitudinal analytics — with server-enforced RBAC, expiring session tokens, `LockService` concurrency protection, and strict ZOPTRO Brand Expression compliance (0px border-radius, Outfit/Figtree typography, `#09293D`/`#F4F2EA`/`#666D57`/`#F65800`).
 
 ### System Data Flow
 ```
@@ -15,19 +15,19 @@ This project upgrades Zoptro from a single-child model to a **1-to-N parent-to-c
  google.script.run   localStorage engine
       │               │
       ▼               ▼
-[Google Sheets DB] [Persistent Local Store]
-  - Users (14 cols, linkedParentId FK)
-  - HabitsQuests (10 cols, parentUserId FK)
-  - SubmissionsQueue (11 cols, studentId FK, parentUserId FK)
-  - RewardsCatalog (8 cols, parentUserId FK)
-  - RedemptionsQueue (10 cols, studentId FK, parentUserId FK)
-  - ActivityLogs (7 cols, userId FK)
+[Google Sheets DB (16 Canonical Tables)] [Persistent Local Store]
+  - Core Family: Users, HabitsQuests, SubmissionsQueue, RewardsCatalog, RedemptionsQueue, ActivityLogs
+  - Content & Curriculum: Stories, StoryQuestions, EQScenarios, DailyKnowledge, CurriculumQuizzes, CurriculumCatalog
+  - Telemetry & Controls: StudentCompletions, StudentQuestionResponses, GrowthEvents, GeminiUsageLogs
 ```
 
 ### Module Boundaries
-1. **Relational Backend Engine (`google_apps_script_backend.js`)**:
-   - Google Sheets 6-table relational schema with existing foreign keys (`Users.linkedParentId`, `SubmissionsQueue.studentId`, `RedemptionsQueue.studentId`).
-   - Atomic concurrency control via `withScriptLock` (10s timeout, fail-closed).
+1. **Relational Backend Engine (`google_apps_script_backend.js` + `curriculum_catalog_data.js`)**:
+   - Google Sheets 16-table canonical relational schema with foreign keys (`Users.linkedParentId`, `SubmissionsQueue.studentId`, `RedemptionsQueue.studentId`, `StudentQuestionResponses.studentId`, etc.).
+   - Atomic concurrency control via `withScriptLock` (10s timeout, nested re-entry guard, fail-closed).
+   - Server-enforced UTF-8 SHA-256 hashing, expiring `sessionToken` (`issueSessionToken_` / `validateSessionToken_`), custom `ADMIN_PIN` enforcement, family-scoped queries, IDOR ownership guards, and formula-injection sanitization.
+   - Pre-compiled 548-item CBSE/NCERT `CURRICULUM_CATALOG` (`curriculum_catalog_data.js`) pushed before backend via `.clasp.json`.
+   - Gemini question synthesis (`generateCurriculumQuestionsWithGemini`) with header `x-goog-api-key` auth, pre-flight key check, model allowlist, and daily quota metering.
    - Parent governance & pairing assertions: `assertParent(parentUserId)`, `assertParentPairing(parentUserId, studentId)`.
    - 1-to-N multi-child queries: `getLinkedStudents({ parentUserId })`.
    - Enriched verification queue: `getPendingVerifications({ parentUserId, studentId })` with child name attribution and optional child filter.
@@ -35,8 +35,9 @@ This project upgrades Zoptro from a single-child model to a **1-to-N parent-to-c
    - Multi-child progress reporting in `triggerEmailDigest({ parentUserId })`.
    - Backward-compatible legacy bridges (`getCommanderData`, `updateWalletCoins`, `saveHabitStatus`) with optional `studentId`.
 
-2. **Frontend SPA & Parent HQ (`divyank_mission_control_google_apps_script_app.html`)**:
-   - `BrowserMockBackend` & `ZoptroApiClient` with 1-to-N multi-child support (`getLinkedChildren`).
+2. **Frontend SPA, Adventure Deck, Parent HQ & Admin Studio (`divyank_mission_control_google_apps_script_app.html`)**:
+   - Dedicated ZOPTRO Kids landing page (`#view-landing`), student `#studentQuestArena` 6-tile Adventure Deck, Daily GK, PYQP viewer with timed mock clock, Junior News Desk, Hero Stories & EQ Lab, Reward Vault, Parent Mission HQ, and Admin CMS + AI Studio.
+   - `BrowserMockBackend` & `ZoptroApiClient` with full 16-table parity (`getLinkedChildren`, `getStudentAnswerSheet`, `saveAdminContentItem`, `seedCurriculumCatalog`, etc.).
    - Multi-child in-memory state: `activeChildId`, `linkedChildren`.
    - Parent HQ Child Selector bar with dynamic child pill cards (avatar, name, level, streak, coins).
    - Dynamic child-scoped operations in Parent HQ: 1-click verification queue with child attribution badges, custom appreciation bonus targeting `activeChildId`, security/PIN update targeting `activeChildId`, child-specific analytics.
@@ -48,8 +49,8 @@ This project upgrades Zoptro from a single-child model to a **1-to-N parent-to-c
    - Multi-child contract simulation for automated test suites.
 
 4. **Automated Test Suites (`tests/`, `tests/run_tests.js`)**:
-   - Master runner executing existing Tiers 1-4 (216 tests, 100% pass guarantee).
-   - Dedicated multi-child automated tests covering multi-child linking, wallet isolation, quest isolation, redemption escrow/refund isolation, Parent HQ child switching, LockService concurrency, and sibling RBAC defenses.
+   - Master runner executing Tiers 1–10 (418+ tests, 100% pass guarantee).
+   - Dedicated regression & adversarial tests covering 1-to-N multi-child isolation, Landing Page, Gemini quotas, CBSE/NCERT Curriculum Catalog, and Audit Remediation regression checks.
 
 ---
 
@@ -131,10 +132,11 @@ function updateActiveChildDisplay();
 ---
 
 ## Code Layout
-- `google_apps_script_backend.js`: Production Google Apps Script backend engine with 6-sheet schema, LockService concurrency, RBAC, and 1-to-N endpoints.
-- `divyank_mission_control_google_apps_script_app.html`: Single-page frontend app with `BrowserMockBackend`, `ZoptroApiClient`, Parent HQ child selector, and student profile/PIN login.
+- `google_apps_script_backend.js`: Production Google Apps Script backend engine with 16-table canonical schema, LockService concurrency, RBAC/token auth, Gemini Studio, and 1-to-N endpoints.
+- `curriculum_catalog_data.js`: 548-item CBSE/NCERT curriculum catalog dataset & grade/subject normalizers.
+- `divyank_mission_control_google_apps_script_app.html`: Single-page ZOPTRO Kids frontend app with Landing Page, Adventure Deck, timed PYQP viewer, Admin CMS/Studio, Parent HQ child selector, `BrowserMockBackend`, and `ZoptroApiClient`.
 - `tests/harness/zoptro_contract_oracle.js`: Authoritative specification reference program and relational schema oracle.
-- `tests/test_multichild_backend_and_isolation.js`: Automated tests for 1-to-N backend linking, state isolation, concurrency, and RBAC.
-- `tests/test_multichild_frontend_hq.js`: Automated tests for Parent HQ child selector, DOM elements, and student login.
-- `tests/run_tests.js`: Master test suite runner executing all regression and 1-to-N test suites.
+- `tests/test_multichild_backend_and_isolation.js` & `tests/test_multichild_frontend_hq.js`: Automated tests for 1-to-N backend/frontend workflows.
+- `tests/test_milestone6_landing_page.js`, `tests/test_gemini_content_generation.js`, `tests/test_curriculum_catalog.js`, `tests/test_audit_remediation_regression.js`: Tiers 7–10 verification suites.
+- `tests/run_tests.js`: Master test suite runner executing Tiers 1–10.
 - `FEASIBILITY_AND_IMPLEMENTATION_PLAN.md`: Comprehensive feasibility assessment and detailed architectural blueprint.

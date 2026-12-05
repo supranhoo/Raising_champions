@@ -1,4 +1,4 @@
-# E2E Test Infra: Zoptro Dual-User Web Application
+# E2E Test Infra: ZOPTRO Kids Web Application
 
 ## Test Philosophy
 - Opaque-box, requirement-driven. Derived strictly from `ORIGINAL_REQUEST.md` and user-facing specifications without dependence on internal implementation details.
@@ -11,7 +11,7 @@
 | 1 | Brand Color Palette Tokens | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ |
 | 2 | Brand Typography System (Outfit & Figtree) | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ |
 | 3 | Strict 90° Geometry (0px border-radius) | ORIGINAL_REQUEST §R1 | 5 | 5 | ✓ |
-| 4 | Google Sheets 6-Table Relational Schema | ORIGINAL_REQUEST §R4 | 5 | 5 | ✓ |
+| 4 | Google Sheets 16-Table Canonical Schema | ORIGINAL_REQUEST §R4 | 5 | 5 | ✓ |
 | 5 | Dual-Mode API Client & Browser Mock | ORIGINAL_REQUEST §R4 | 5 | 5 | ✓ |
 | 6 | Server-Side RBAC & Governance | ORIGINAL_REQUEST §R2 | 5 | 5 | ✓ |
 | 7 | Parent Registration & Pairing Code | ORIGINAL_REQUEST §R2 | 5 | 5 | ✓ |
@@ -36,7 +36,12 @@
   - `tests/tier2_boundary_corner.test.js`
   - `tests/tier3_pairwise_combinations.test.js`
   - `tests/tier4_real_world_scenarios.test.js`
-  - `tests/tier5_adversarial_hardening.test.js`
+  - `tests/test_multichild_backend_and_isolation.js` (Tier 5)
+  - `tests/test_multichild_frontend_hq.js` (Tier 6)
+  - `tests/test_milestone6_landing_page.js` (Tier 7)
+  - `tests/test_gemini_content_generation.js` (Tier 8)
+  - `tests/test_curriculum_catalog.js` (Tier 9)
+  - `tests/test_audit_remediation_regression.js` (Tier 10)
   - `tests/run_tests.js`
 
 ## Real-World Application Scenarios (Tier 4)
@@ -50,9 +55,6 @@
 | 6 | Habit Modification & Real-Time Sync | Parent adds new custom quest, archives obsolete quest, edits coin value -> Student portal updates and reflects changes | High |
 
 ## Coverage Thresholds
-- Total features: 19
-- Tier 1: ≥5 per feature (≥95 tests)
-- Tier 2: ≥5 per feature (≥95 tests)
-- Tier 3: Pairwise combinations across major feature interactions (≥19 tests)
-- Tier 4: Realistic end-to-end user scenarios (≥6 scenarios)
-- Total planned minimum test count: ≥215 tests
+- Tiers 1–4 baseline: 216 tests
+- Tiers 5–10 expansion (Multi-Child, Landing Page, Gemini Studio, CBSE Catalog, Audit Remediation): +202 tests
+- Master runner threshold: ≥418 tests (Tiers 1–10)

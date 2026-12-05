@@ -256,15 +256,16 @@ async function runTests() {
     const res = gasBackend.initializeDatabase();
     assert.strictEqual(res.success, true);
     
-    // Verify each sheet exists
+    // Verify each physical canonical sheet exists (aliases resolve to canonical sheet names)
     Object.keys(gasBackend.SCHEMAS).forEach(tableName => {
-      const sheet = mockActiveSpreadsheet.getSheetByName(tableName);
-      assert.ok(sheet, `Sheet ${tableName} must exist`);
-      assert.strictEqual(sheet.frozenRows, 1, `Sheet ${tableName} must freeze row 1`);
+      const physicalName = tableName === 'StudentContentCompletions' ? 'StudentCompletions' : (tableName === 'SyllabusCatalog' ? 'CurriculumCatalog' : tableName);
+      const sheet = mockActiveSpreadsheet.getSheetByName(physicalName);
+      assert.ok(sheet, `Sheet ${physicalName} must exist`);
+      assert.strictEqual(sheet.frozenRows, 1, `Sheet ${physicalName} must freeze row 1`);
       
       // Verify headers
       const headers = sheet.grid[0];
-      assert.deepStrictEqual(headers, gasBackend.SCHEMAS[tableName]);
+      assert.deepStrictEqual(headers, gasBackend.SCHEMAS[physicalName]);
     });
   });
 

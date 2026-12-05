@@ -11,6 +11,11 @@
   "jsonExtensions": [
     ".json"
   ],
-  "filePushOrder": [],
+  "filePushOrder": [
+    "curriculum_catalog_data.js",
+    "google_apps_script_backend.js",
+    "divyank_mission_control_google_apps_script_app.html",
+    "appsscript.json"
+  ],
   "skipSubdirectories": false
 }

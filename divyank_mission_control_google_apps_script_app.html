@@ -164,7 +164,7 @@
     body .font-bold { font-weight:600; }
     body .tracking-wider, body .tracking-wide { letter-spacing:.02em; }
     body .tracking-widest { letter-spacing:.04em; }
-    body main :is(div,section), body header div, body > .fixed > div { border-width:0!important; box-shadow:none!important; }
+    body main :is(div,section):not([class*="border-2"]):not([class*="border-t-4"]):not([class*="border-l-4"]):not([class*="border-b"]):not(.pyqp-question-item), body header div, body > .fixed > div { border-width:0!important; box-shadow:none!important; }
     body main .tab-view > :is(div,section) { margin-top:24px; }
     body main .tab-view > :is(div,section):first-child { margin-top:0; }
     body main :is(.p-4,.p-5,.p-6) { padding:28px; }
@@ -173,8 +173,10 @@
     body main .grid > div { min-width:0; }
     body main :is(button,span,strong,div,p)[class~="text-[#F65800]"] { color:var(--authority); }
     body :is(button,span,div)[class~="bg-[#F65800]"][class~="text-white"], body :is(button,span,div)[class~="bg-[#7FBF19]"][class~="text-white"] { color:var(--authority); }
+    body :is(button,span,div)[class~="bg-[#F65800]"][class~="text-white"]:hover, body :is(button,span,div)[class~="bg-[#7FBF19]"][class~="text-white"]:hover { color:var(--white); }
     body main [class~="bg-[#09293D]"] [class~="text-[#F65800]"] { color:#F9A66E; }
     body [class~="bg-[#F65800]"] { color:var(--authority); }
+    body [class~="bg-[#F65800]"]:hover { color:var(--white); }
     body .animate-bounce-short { animation:none; }
     .skip-link { position:fixed; top:-100px; left:16px; z-index:200; background:var(--authority); color:var(--white); padding:12px 20px; }
     .skip-link:focus { top:12px; }
@@ -215,11 +217,11 @@
     #pageTitle { font:600 clamp(30px,3.3vw,43px)/1.13 'Outfit',sans-serif; letter-spacing:-.03em; margin:8px 0 12px; }
     #pageDescription { color:var(--olive); font-size:15px; margin:0; }
     .intro-note { display:flex; flex-direction:column; text-align:right; gap:5px; font-size:13px; flex-shrink:0; padding-bottom:4px; }
-    body #view-dashboard > div:first-child { padding:30px 32px; }
-    #view-dashboard > div:first-child h2 { max-width:620px; }
-    body #view-dashboard > div:first-child p { color:var(--ice); }
-    #view-dashboard > div:first-child p strong { color:#F9A66E; }
-    #view-dashboard > div:first-child .bg-\[\#09293D\]\/80 { background:#1C5682; padding:16px 20px; }
+    body #todayFocusBanner { padding:30px 32px; }
+    #todayFocusBanner h2 { max-width:620px; }
+    body #todayFocusBanner p { color:var(--ice); }
+    #todayFocusBanner p strong { color:#F9A66E; }
+    #todayFocusBanner .bg-\[\#09293D\]\/80 { background:#1C5682; padding:16px 20px; }
     #boredomHack { color:var(--ivory); }
     #boredomGauge { display:none; }
     #currentTaskSub { max-width:620px; }
@@ -280,10 +282,10 @@
       .page-intro { display:block; padding-bottom:6px; }
       .intro-note { margin-top:18px; text-align:left; flex-direction:row; flex-wrap:wrap; gap:10px; }
       #pageTitle { font-size:34px; }
-      body main :is(.p-4,.p-5,.p-6), body #view-dashboard > div:first-child { padding:22px; }
+      body main :is(.p-4,.p-5,.p-6), body #todayFocusBanner { padding:22px; }
       body h2 { font-size:23px!important; }
       body h3 { font-size:20px!important; }
-      body #view-dashboard > div:first-child .flex { flex-wrap:wrap; }
+      body #todayFocusBanner .flex { flex-wrap:wrap; }
       body #habitsListContainer > div { flex-wrap:wrap; gap:8px; }
       #habitsListContainer > div > div:last-child { margin-left:46px; max-width:100%; }
       #habitsListContainer > div > div:first-child { align-items:flex-start; }
@@ -298,9 +300,9 @@
     body .icon-button .brand-icon { width:16px; height:16px; }
     body main span { border-width:0!important; }
     body main [class~="bg-[#1C5682]"] :is(.text-white,[class~="text-[#F4F2EA]"]) { color:var(--white); }
-    body #view-dashboard > div:first-child [class~="text-[#9FBACB]"] { color:var(--ice); }
+    body #todayFocusBanner [class~="text-[#9FBACB]"] { color:var(--ice); }
     #boredomLabel { color:#F9A66E; }
-    #rewardsGrid .brand-icon { width:28px; height:28px; color:var(--olive); }
+    #rewardsGridContainer .brand-icon { width:28px; height:28px; color:var(--olive); }
   
     /* =========================================================================
        COMPREHENSIVE MULTI-SCREEN RESPONSIVE ADAPTATION (MOBILE -> 4K MONITORS)
@@ -476,8 +478,8 @@
       }
     }
 
-    /* Breakpoint Tier 2: Standard Mobile & Phablets (481px to 768px) */
-    @media (min-width: 481px) and (max-width: 768px) {
+    /* Breakpoint Tier 2: Phablets & Small Tablets (641px to 768px) */
+    @media (min-width: 641px) and (max-width: 768px) {
       .brand-masthead {
         padding: 16px 20px;
         gap: 14px;
@@ -553,7 +555,7 @@
           <button onclick="setUserRole('admin')" id="roleBtnAdmin" class="hidden text-[#09293D]">Admin</button>
         </div>
         <!-- App Header Multi-Child Switcher -->
-        <div id="headerChildSelectorContainer" class="hidden sm:flex items-center space-x-1.5 font-sans">
+        <div id="headerChildSelectorContainer" class="hidden items-center space-x-1.5 font-sans">
           <div id="headerChildSwitcher" class="flex items-center space-x-1.5">
             <label for="headerActiveChildSelect" class="text-xs text-[#666D57] font-bold uppercase tracking-wider flex items-center gap-1">
               <span>Child:</span>
@@ -637,9 +639,9 @@
               DUAL-ROLE GOVERNANCE
             </span>
           </div>
-          <h1 id="landingHeroTitle" class="text-2xl sm:text-3xl md:text-4xl font-bold font-display text-white tracking-wide">
+          <h2 id="landingHeroTitle" class="text-2xl sm:text-3xl md:text-4xl font-bold font-display text-white tracking-wide">
             🌟 Welcome to Zoptro Kids! Focus, Learn &amp; Level Up! 🚀
-          </h1>
+          </h2>
           <p id="landingHeroSubtitle" class="text-sm md:text-base text-[#D9E6EB] max-w-3xl font-sans leading-relaxed">
             The gamified daily adventure where young champions conquer Olympiads, build powerful habits, explore world discoveries, and earn real Focus Coins!
           </p>
@@ -837,7 +839,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
           
           <!-- Quest Tile 1: Olympiad Arena -->
-          <div onclick="switchTab('pyqp')" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#F65800] p-4.5 rounded-none hover:border-[#F65800] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
+          <div role="button" tabindex="0" onclick="switchTab('pyqp')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('pyqp');}" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#F65800] p-4.5 rounded-none hover:border-[#F65800] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold px-2 py-0.5 bg-[#FFF0ED] text-[#F65800] border border-[#F65800] uppercase tracking-wider rounded-none">
@@ -859,7 +861,7 @@
           </div>
 
           <!-- Quest Tile 2: Brain Sparks -->
-          <div onclick="switchTab('dailygk')" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#1C5682] p-4.5 rounded-none hover:border-[#1C5682] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
+          <div role="button" tabindex="0" onclick="switchTab('dailygk')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('dailygk');}" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#1C5682] p-4.5 rounded-none hover:border-[#1C5682] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold px-2 py-0.5 bg-[#E8F1F5] text-[#1C5682] border border-[#1C5682] uppercase tracking-wider rounded-none">
@@ -881,7 +883,7 @@
           </div>
 
           <!-- Quest Tile 3: Junior World News -->
-          <div onclick="switchTab('news')" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#666D57] p-4.5 rounded-none hover:border-[#666D57] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
+          <div role="button" tabindex="0" onclick="switchTab('news')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('news');}" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#666D57] p-4.5 rounded-none hover:border-[#666D57] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold px-2 py-0.5 bg-[#F4F2EA] text-[#666D57] border border-[#666D57] uppercase tracking-wider rounded-none">
@@ -903,7 +905,7 @@
           </div>
 
           <!-- Quest Tile 4: Hero Stories & EQ Lab -->
-          <div onclick="switchTab('story')" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#325B6F] p-4.5 rounded-none hover:border-[#325B6F] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
+          <div role="button" tabindex="0" onclick="switchTab('story')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('story');}" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#325B6F] p-4.5 rounded-none hover:border-[#325B6F] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold px-2 py-0.5 bg-[#EDF3F5] text-[#325B6F] border border-[#325B6F] uppercase tracking-wider rounded-none">
@@ -925,7 +927,7 @@
           </div>
 
           <!-- Quest Tile 5: Treasure Vault -->
-          <div onclick="switchTab('vault')" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#F9A66E] p-4.5 rounded-none hover:border-[#F9A66E] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
+          <div role="button" tabindex="0" onclick="switchTab('vault')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('vault');}" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#F9A66E] p-4.5 rounded-none hover:border-[#F9A66E] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold px-2 py-0.5 bg-[#FFFBE8] text-[#F65800] border border-[#F9A66E] uppercase tracking-wider rounded-none">
@@ -947,7 +949,7 @@
           </div>
 
           <!-- Quest Tile 6: Focus Rocket Sprint -->
-          <div onclick="document.querySelector('.sprint-card')?.scrollIntoView({behavior:'smooth'})" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#7FBF19] p-4.5 rounded-none hover:border-[#7FBF19] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
+          <div role="button" tabindex="0" onclick="document.querySelector('.sprint-card')?.scrollIntoView({behavior:'smooth'})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.querySelector('.sprint-card')?.scrollIntoView({behavior:'smooth'});}" class="group bg-white border-2 border-[#09293D] border-t-4 border-t-[#7FBF19] p-4.5 rounded-none hover:border-[#7FBF19] cursor-pointer transition shadow-none flex flex-col justify-between space-y-3">
             <div class="space-y-2">
               <div class="flex items-center justify-between">
                 <span class="text-xs font-bold px-2 py-0.5 bg-[#F8FFE1] text-[#28540A] border border-[#7FBF19] uppercase tracking-wider rounded-none">
@@ -972,7 +974,7 @@
       </div>
 
       <!-- Live Routine HUD Banner -->
-      <div class="bg-[#09293D] border-l-4 border-[#F65800] rounded-none p-6 text-white  relative overflow-hidden">
+      <div id="todayFocusBanner" class="bg-[#09293D] border-l-4 border-[#F65800] rounded-none p-6 text-white  relative overflow-hidden">
         <div class="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div class="space-y-1.5">
             <div class="flex items-center space-x-2 flex-wrap gap-1">
@@ -1376,7 +1378,11 @@
             <h4 class="font-display font-bold text-sm text-[#09293D]" id="dailyPracticePaperTitle">TODAY'S PRACTICE DRILL</h4>
             <span class="text-xs text-[#1C5682] font-bold" id="dailyPracticeSectionTag">Section 1</span>
           </div>
-          <span class="text-xs text-[#F65800] font-bold" id="dailyPracticeQuestionCounter">Question 1 of 5</span>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="examTimedClockPill" class="hidden text-xs font-mono font-bold px-2.5 py-1 bg-[#FFF0ED] text-[#F65800] border border-[#F65800] rounded-none">⏱️ 60:00</span>
+            <span class="text-xs text-[#F65800] font-bold" id="dailyPracticeQuestionCounter">Question 1 of 5</span>
+            <button type="button" id="examFinishTimedBtn" onclick="finishTimedPyqpExam()" class="hidden px-3 py-1 bg-[#09293D] hover:bg-[#1C5682] text-white text-xs font-bold rounded-none transition">Finish &amp; Score</button>
+          </div>
         </div>
 
         <p class="text-sm font-display font-semibold text-[#09293D] leading-relaxed" id="dailyPracticeQuestionText">Select an Olympiad track or launch a Past Year Paper below to start your timed drill.</p>
@@ -1412,24 +1418,24 @@
               <div class="flex items-center space-x-1.5 w-full sm:w-auto">
                 <label class="text-xs text-[#09293D] font-bold flex-shrink-0">Year:</label>
                 <select id="pyqpYearSelect" onchange="loadPyqpByYear(this.value)" class="bg-[#F9F8F3] border border-[#DED9D3] text-[#09293D] rounded-none px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-[#09293D] w-full sm:w-auto">
-                  <option value="2025">2025 Official Paper</option>
-                  <option value="2024">2024 Official Paper</option>
-                  <option value="2023">2023 Official Paper</option>
-                  <option value="2022">2022 Official Paper</option>
-                  <option value="2021">2021 Official Paper</option>
-                  <option value="2020">2020 Official Paper</option>
-                  <option value="2019">2019 Official Paper</option>
-                  <option value="2018">2018 Official Paper</option>
-                  <option value="2017">2017 Official Paper</option>
-                  <option value="2016">2016 Official Paper</option>
-                  <option value="2015">2015 Official Paper</option>
+                  <option value="2025">2025 Practice Paper</option>
+                  <option value="2024">2024 Practice Paper</option>
+                  <option value="2023">2023 Practice Paper</option>
+                  <option value="2022">2022 Practice Paper</option>
+                  <option value="2021">2021 Practice Paper</option>
+                  <option value="2020">2020 Practice Paper</option>
+                  <option value="2019">2019 Practice Paper</option>
+                  <option value="2018">2018 Practice Paper</option>
+                  <option value="2017">2017 Practice Paper</option>
+                  <option value="2016">2016 Practice Paper</option>
+                  <option value="2015">2015 Practice Paper</option>
                 </select>
               </div>
 
               <div class="flex items-center space-x-1.5 w-full sm:w-auto">
                 <label class="text-xs text-[#09293D] font-bold flex-shrink-0">Format:</label>
                 <select id="pyqpModeSelect" onchange="loadPyqpByYear(document.getElementById('pyqpYearSelect').value)" class="bg-[#F9F8F3] border border-[#DED9D3] text-[#09293D] rounded-none px-2.5 py-2 text-xs font-bold focus:outline-none focus:border-[#09293D] w-full sm:w-auto">
-                  <option value="35" selected>🏆 Full Official Paper (35 Questions • 60 Mins)</option>
+                  <option value="35" selected>🏆 Full Skill Benchmark (35 Questions • 60 Mins)</option>
                   <option value="15">⏱️ Standard Mock (15 Questions • 20 Mins)</option>
                   <option value="5">⚡ Quick Sprint (5 Questions • 5 Mins)</option>
                 </select>
@@ -1440,11 +1446,11 @@
           <!-- Dynamic Active Paper Info Box -->
           <div class="p-5 rounded-none bg-[#F9F8F3] border border-[#DED9D3] space-y-2">
             <div class="flex items-center justify-between">
-              <h5 class="font-display font-bold text-sm text-[#09293D]" id="pyqpPaperHeading">2025 Official Question Paper (Set A)</h5>
-              <span class="text-xs text-[#7FBF19] bg-[#F8FFE1] px-2 py-0.5 rounded-none border border-[#7FBF19] font-bold">Verified Authentic</span>
+              <h5 class="font-display font-bold text-sm text-[#09293D]" id="pyqpPaperHeading">2025 Olympiad Mock Practice Set</h5>
+              <span class="text-xs text-[#28540A] bg-[#F8FFE1] px-2 py-0.5 rounded-none border border-[#7FBF19] font-bold">Grade-Aligned Mock</span>
             </div>
             <p class="text-xs text-[#666D57] leading-relaxed" id="pyqpPaperDesc">
-              Loaded 2025 authentic competition paper. Contains 35 questions covering Logical Reasoning, Mathematical Concepts, Everyday Math, and Achievers Section.
+              Loaded 2025 practice mock set. Contains 35 skill questions covering Logical Reasoning, Mathematical Concepts, Everyday Math, and Achievers Section.
             </p>
             <div class="flex space-x-2 pt-2">
               <button onclick="startSelectedPyqpExam()" class="px-4 py-2 bg-[#F65800] hover:bg-[#F9A66E] text-white font-bold text-xs rounded-none  transition">
@@ -3029,7 +3035,7 @@
           <h3 class="font-display font-bold text-base text-[#09293D] uppercase tracking-wider">Your Zoptro Kids account</h3>
           <p class="text-xs text-[#666D57]">Sign in, or connect your family to get started.</p>
         </div>
-        <button onclick="closeAuthModal()" class="text-[#666D57] hover:text-[#09293D] font-bold text-lg"></button>
+        <button type="button" onclick="closeAuthModal()" aria-label="Close account dialog" class="text-[#666D57] hover:text-[#09293D] font-bold text-lg px-2">✕</button>
       </div>
 
       <!-- Auth Navigation Tabs -->
@@ -3179,7 +3185,7 @@
     <div class="bg-white border-2 border-[#09293D] rounded-none p-6 max-w-md w-full  space-y-4 font-sans">
       <div class="flex items-center justify-between border-b border-[#DED9D3] pb-2">
         <h3 class="font-display font-bold text-base text-[#09293D] uppercase tracking-wider" id="habitModalHeading">Add Habit Quest</h3>
-        <button onclick="closeAddEditHabitModal()" class="text-[#666D57] hover:text-[#09293D] font-bold"></button>
+        <button type="button" onclick="closeAddEditHabitModal()" aria-label="Close habit dialog" class="text-[#666D57] hover:text-[#09293D] font-bold px-2">✕</button>
       </div>
       <input type="hidden" id="habitModalId">
       <div class="space-y-3 text-xs">
@@ -3263,7 +3269,7 @@
       <div class="w-14 h-14 rounded-none bg-[#F4F2EA] border-2 border-[#09293D] text-2xl mx-auto flex items-center justify-center">🛡️</div>
       <div>
         <h3 id="adminPinModalHeading" class="font-display font-bold text-base text-[#09293D] uppercase tracking-wider">Administrator Access Challenge</h3>
-        <p id="adminPinModalSubtext" class="text-xs text-[#666D57] mt-1">Enter your administrator PIN or password (default: <strong class="text-[#09293D]">9999</strong>) to unlock Mission Control CMS.</p>
+        <p id="adminPinModalSubtext" class="text-xs text-[#666D57] mt-1">Enter your verified administrator PIN or password to unlock Mission Control CMS.</p>
       </div>
       <div>
         <input type="password" id="adminSwitchPin" placeholder="Admin PIN / Password" maxlength="32" class="w-full bg-[#F9F8F3] border-2 border-[#09293D] rounded-none px-3 py-2.5 text-[#09293D] font-mono font-bold text-center text-lg tracking-widest focus:outline-none">
@@ -4019,8 +4025,12 @@
     // (backed by persistent localStorage).
     // =========================================================================
 
-    // RFC 6234 pure JavaScript SHA-256 implementation
+    // RFC 6234 pure JavaScript SHA-256 implementation (UTF-8 aware)
     function _zoptroSha256(ascii) {
+      ascii = String(ascii === undefined || ascii === null ? '' : ascii);
+      try {
+        ascii = unescape(encodeURIComponent(ascii));
+      } catch (e) {}
       function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
       var mathPow = Math.pow, maxWord = mathPow(2, 32), lengthProp = 'length';
       var i, j, result = '', words = [], asciiBitLength = ascii[lengthProp] * 8;
@@ -4038,8 +4048,7 @@
       while (ascii[lengthProp] % 64 - 56) ascii += '\x00';
       for (i = 0; i < ascii[lengthProp]; i++) {
         j = ascii.charCodeAt(i);
-        if (j >> 8) return '';
-        words[i >> 2] |= j << ((3 - i) % 4) * 8;
+        words[i >> 2] |= (j & 255) << ((3 - i) % 4) * 8;
       }
       words[words[lengthProp]] = ((asciiBitLength / maxWord) | 0);
       words[words[lengthProp]] = (asciiBitLength) | 0;
@@ -4340,6 +4349,7 @@ const BrowserMockBackend = {
     if (s === 'eq' || s === 'eqscenario' || s === 'eqscenarios' || s === 'eq_scenario' || s === 'eq_scenarios') return 'EQScenarios';
     if (s === 'dailygk' || s === 'gk' || s === 'dailyknowledge' || s === 'daily_gk' || s === 'daily_knowledge') return 'DailyKnowledge';
     if (s === 'quiz' || s === 'quizzes' || s === 'curriculumquiz' || s === 'curriculumquizzes' || s === 'curriculum_quiz' || s === 'curriculum_quizzes') return 'CurriculumQuizzes';
+    if (s === 'habits' || s === 'habit' || s === 'habits_quests' || s === 'habitsquests') return 'HabitsQuests';
     return null;
   },
 
@@ -4350,6 +4360,7 @@ const BrowserMockBackend = {
       case 'EQScenarios': return this.KEYS.EQ_SCENARIOS;
       case 'DailyKnowledge': return this.KEYS.DAILY_KNOWLEDGE;
       case 'CurriculumQuizzes': return this.KEYS.CURRICULUM_QUIZZES;
+      case 'HabitsQuests': return this.KEYS.HABITS;
       case 'StudentCompletions': return this.KEYS.STUDENT_COMPLETIONS;
       case 'StudentQuestionResponses': return this.KEYS.STUDENT_QUESTION_RESPONSES;
       case 'StudentGrowthProfiles': return this.KEYS.STUDENT_GROWTH_PROFILES;
@@ -4391,7 +4402,12 @@ const BrowserMockBackend = {
     if (clone.examCategory && !clone.examTrack) clone.examTrack = clone.examCategory;
     if (clone.examTrack && !clone.examCategory) clone.examCategory = clone.examTrack;
     clone.orderIndex = Number(clone.orderIndex) || 0;
-    clone.isActive = String(clone.isActive).toLowerCase() === 'true' || clone.isActive === true;
+    if (contentType === 'HabitsQuests' || clone.isArchived !== undefined) {
+      const isArch = String(clone.isArchived).toLowerCase() === 'true' || clone.isArchived === true;
+      clone.isActive = clone.isActive !== undefined ? (String(clone.isActive).toLowerCase() === 'true' || clone.isActive === true) : !isArch;
+    } else {
+      clone.isActive = String(clone.isActive).toLowerCase() === 'true' || clone.isActive === true;
+    }
     clone.points = Number(clone.points) || 20;
     clone.xp = Number(clone.xp) || 40;
     return clone;
@@ -4973,7 +4989,11 @@ const BrowserMockBackend = {
 
     if (!match) return { success: false, error: 'USER_NOT_FOUND' };
 
-    let validCred = (String(match.pinHash) === secretHash) || (String(match.passwordHash) === secretHash);
+    if (!secretHash) {
+      return { success: false, error: 'INVALID_CREDENTIALS' };
+    }
+    let validCred = (Boolean(match.pinHash) && String(match.pinHash) === secretHash) ||
+                    (Boolean(match.passwordHash) && String(match.passwordHash) === secretHash);
     if (!validCred && match.id === 'u_stu_demo') {
       validCred = (secretHash === _zoptroHashSecret('1234')) || (secretHash === _zoptroHashSecret('4321'));
     }
@@ -5042,9 +5062,48 @@ const BrowserMockBackend = {
   },
 
   getHabitsAndQuests: function(payload) {
-    const parentUserId = payload && payload.parentUserId ? String(payload.parentUserId) : '';
+    const p = payload || {};
+    const parentUserId = p.parentUserId ? String(p.parentUserId) : '';
+    const userId = p.userId ? String(p.userId) : '';
+    const studentId = p.studentId ? String(p.studentId) : '';
+    const users = this._getTable(this.KEYS.USERS);
+    let effectiveParentId = parentUserId;
+    let targetStudentId = studentId || null;
+
+    if (!effectiveParentId && userId) {
+      const caller = users.find(u => String(u.id) === userId);
+      if (caller && String(caller.role).toLowerCase() === 'parent') {
+        effectiveParentId = caller.id;
+        if (!targetStudentId) {
+          const child = users.find(u => String(u.role).toLowerCase() === 'student' && String(u.linkedParentId) === String(caller.id));
+          targetStudentId = child ? child.id : null;
+        }
+      } else if (caller) {
+        effectiveParentId = caller.linkedParentId || 'u_par_demo';
+        targetStudentId = caller.id;
+      }
+    }
+
     const habits = this._getTable(this.KEYS.HABITS);
-    const filtered = habits.filter(h => !parentUserId || String(h.parentUserId) === parentUserId || String(h.parentUserId) === 'u_par_demo');
+    const submissions = this._getTable(this.KEYS.SUBMISSIONS);
+    const todayStr = new Date().toISOString().substring(0, 10);
+
+    const filtered = habits.filter(h => !effectiveParentId || String(h.parentUserId) === effectiveParentId || String(h.parentUserId) === 'u_par_demo')
+      .map(h => {
+        let todaysSub = null;
+        if (targetStudentId) {
+          const matches = submissions.filter(s =>
+            String(s.questId) === String(h.id) &&
+            String(s.studentId) === String(targetStudentId) &&
+            String(s.submittedAt || '').substring(0, 10) === todayStr
+          );
+          if (matches.length > 0) todaysSub = matches[matches.length - 1];
+        }
+        return Object.assign({}, h, {
+          status: todaysSub ? todaysSub.status : (h.status || 'AVAILABLE'),
+          completed: Boolean(todaysSub && todaysSub.status === 'APPROVED')
+        });
+      });
     return {
       success: true,
       habits: filtered.filter(h => !h.isArchived),
@@ -5131,6 +5190,9 @@ const BrowserMockBackend = {
     if (habitData.id) {
       const idx = habits.findIndex(h => String(h.id) === String(habitData.id));
       if (idx !== -1) {
+        if (habits[idx].parentUserId && String(habits[idx].parentUserId) !== String(parentUserId)) {
+          return { success: false, error: 'UNAUTHORIZED: Cannot modify another family\'s habit.', code: 403 };
+        }
         savedHabit = Object.assign({}, habits[idx], habitData, { parentUserId: parentUserId });
         habits[idx] = savedHabit;
       }
@@ -5172,6 +5234,9 @@ const BrowserMockBackend = {
     const target = habits.find(h => String(h.id) === habitId);
     if (!target) {
       return { success: false, error: 'HABIT_NOT_FOUND' };
+    }
+    if (target.parentUserId && String(target.parentUserId) !== String(parentUserId)) {
+      return { success: false, error: 'UNAUTHORIZED: Cannot archive another family\'s habit.', code: 403 };
     }
 
     target.isArchived = true;
@@ -5357,10 +5422,18 @@ const BrowserMockBackend = {
       return { success: false, error: 'STUDENT_NOT_FOUND' };
     }
 
+    const stuPerms = student.parentalPermissions || {};
+    if (stuPerms && (stuPerms.allowRewardRedemptions === false || stuPerms.allowRewardRedemption === false)) {
+      return { success: false, error: 'UNAUTHORIZED: Reward redemptions are paused by parent.', code: 403 };
+    }
+
     const rewards = this._getTable(this.KEYS.REWARDS);
     const reward = rewards.find(r => String(r.id) === rewardId && !r.isArchived);
     if (!reward) {
       return { success: false, error: 'REWARD_NOT_FOUND' };
+    }
+    if (reward.parentUserId && String(reward.parentUserId) !== 'u_par_demo' && student.linkedParentId && String(reward.parentUserId) !== String(student.linkedParentId)) {
+      return { success: false, error: 'UNAUTHORIZED: Reward belongs to another family.', code: 403 };
     }
 
     const cost = Number(reward.costCoins) || 0;
@@ -5426,6 +5499,9 @@ const BrowserMockBackend = {
     if (rewardData.id) {
       const idx = rewards.findIndex(r => String(r.id) === String(rewardData.id));
       if (idx !== -1) {
+        if (rewards[idx].parentUserId && String(rewards[idx].parentUserId) !== String(parentUserId)) {
+          return { success: false, error: 'UNAUTHORIZED: Cannot modify another family\'s reward.', code: 403 };
+        }
         saved = Object.assign({}, rewards[idx], rewardData, { parentUserId: parentUserId, costCoins: costCoins });
         rewards[idx] = saved;
       }
@@ -5540,6 +5616,7 @@ const BrowserMockBackend = {
     const parentUserId = payload && payload.parentUserId ? String(payload.parentUserId) : '';
     const studentId = payload && payload.studentId ? String(payload.studentId) : '';
     const newPin = payload && payload.newPin ? String(payload.newPin).trim() : '';
+    const newPassword = payload && payload.newPassword ? String(payload.newPassword) : '';
 
     try {
       this._assertParent(parentUserId);
@@ -5551,8 +5628,14 @@ const BrowserMockBackend = {
       return { success: false, error: 'MISSING_STUDENT_ID' };
     }
 
-    if (!/^\d{4,}$/.test(newPin)) {
+    if (!newPin && !newPassword) {
+      return { success: false, error: 'INVALID_PIN: Student PIN or password is required.' };
+    }
+    if (newPin && !/^\d{4,}$/.test(newPin)) {
       return { success: false, error: 'INVALID_PIN: Student PIN must be at least 4 numeric digits.' };
+    }
+    if (newPassword && String(newPassword).length < 6) {
+      return { success: false, error: 'INVALID_PASSWORD: Password must be at least 6 characters.' };
     }
 
     try {
@@ -5567,17 +5650,36 @@ const BrowserMockBackend = {
       return { success: false, error: 'STUDENT_NOT_FOUND' };
     }
 
-    student.pinHash = _zoptroHashSecret(newPin);
+    if (newPin) student.pinHash = _zoptroHashSecret(newPin);
+    if (newPassword) student.passwordHash = _zoptroHashSecret(newPassword);
     this._setTable(this.KEYS.USERS, users);
-    this._log(parentUserId, 'SECURITY_UPDATE', 'Updated PIN for student ' + student.fullName, 'security', 'VERIFIED');
+    this._log(parentUserId, 'SECURITY_UPDATE', 'Updated credentials for student ' + student.fullName, 'security', 'VERIFIED');
 
-    return { success: true, message: 'Student security PIN updated successfully.' };
+    return { success: true, message: 'Student security updated successfully.' };
   },
 
   getActivityLogs: function(payload) {
     const userId = payload && payload.userId ? String(payload.userId) : '';
+    const role = payload && payload.role ? String(payload.role).toLowerCase() : '';
     const logs = this._getTable(this.KEYS.LOGS);
-    const filtered = userId ? logs.filter(l => String(l.userId) === userId) : logs;
+    let allowedIds = null;
+    if (userId) {
+      const users = this._getTable(this.KEYS.USERS);
+      const caller = users.find(u => String(u.id) === userId);
+      if (caller && String(caller.role).toLowerCase() === 'admin') {
+        allowedIds = null;
+      } else if (role === 'parent' || (caller && String(caller.role).toLowerCase() === 'parent')) {
+        allowedIds = {};
+        allowedIds[userId] = true;
+        users.forEach(u => {
+          if (String(u.linkedParentId) === userId) allowedIds[String(u.id)] = true;
+        });
+      } else {
+        allowedIds = {};
+        allowedIds[userId] = true;
+      }
+    }
+    const filtered = allowedIds ? logs.filter(l => Boolean(allowedIds[String(l.userId)])) : logs;
     return {
       success: true,
       logs: filtered.slice(-30).reverse()
@@ -5999,7 +6101,7 @@ const BrowserMockBackend = {
       return { success: false, error: "INVALID_CONTENT_TYPE: Supported types are stories, story_questions, eq_scenarios, daily_knowledge, curriculum_quizzes.", code: 400 };
     }
 
-    if (canonicalType !== "StoryQuestions") {
+    if (canonicalType !== "StoryQuestions" && canonicalType !== "HabitsQuests") {
       if (itemData.grade) {
         const normGrade = this._normalizeGrade(itemData.grade);
         if (!normGrade && String(itemData.grade).toLowerCase() !== "all") {
@@ -6011,7 +6113,7 @@ const BrowserMockBackend = {
       }
     }
 
-    if ((canonicalType === "Stories" || canonicalType === "EQScenarios") && !itemData.title) {
+    if ((canonicalType === "Stories" || canonicalType === "EQScenarios" || canonicalType === "HabitsQuests") && !itemData.title) {
       return { success: false, error: "MISSING_TITLE: Title is required.", code: 400 };
     }
     if (canonicalType === "StoryQuestions" && (!itemData.storyId || !(itemData.questionText || itemData.question))) {
@@ -6062,6 +6164,8 @@ const BrowserMockBackend = {
       targetId = targetId || (prefix + "_" + Date.now() + "_" + Math.floor(Math.random() * 1000));
       savedRecord = Object.assign({}, itemData, {
         id: targetId,
+        parentUserId: canonicalType === "HabitsQuests" ? (itemData.parentUserId || "u_par_demo") : itemData.parentUserId,
+        isArchived: canonicalType === "HabitsQuests" ? Boolean(itemData.isArchived) : itemData.isArchived,
         isActive: itemData.isActive !== undefined ? Boolean(itemData.isActive) : true,
         orderIndex: Number(itemData.orderIndex) || (records.length + 1),
         createdAt: itemData.createdAt || now,
@@ -6071,6 +6175,23 @@ const BrowserMockBackend = {
     }
 
     this._setTable(tableKey, records);
+    if (canonicalType === "Stories" && Array.isArray(itemData.questions) && itemData.questions.length > 0) {
+      const sqTable = this._getTable(this.KEYS.STORY_QUESTIONS);
+      itemData.questions.forEach((sq, idx) => {
+        if (!sq || !(sq.questionText || sq.question)) return;
+        sqTable.push({
+          id: sq.id || ("sq_" + targetId + "_" + (idx + 1) + "_" + Date.now()),
+          storyId: targetId,
+          questionText: sq.questionText || sq.question,
+          optionsJson: typeof sq.optionsJson === "string" ? sq.optionsJson : JSON.stringify(sq.options || []),
+          correctOptionIndex: Number(sq.correctOptionIndex !== undefined ? sq.correctOptionIndex : (sq.correctAnswerIndex || 0)),
+          explanation: sq.explanation || "",
+          orderIndex: idx + 1,
+          createdAt: now
+        });
+      });
+      this._setTable(this.KEYS.STORY_QUESTIONS, sqTable);
+    }
     this._log(adminUserId, "ADMIN_CONTENT_SAVE", "Saved " + contentType + " item: " + (savedRecord.title || savedRecord.id), "cms", "VERIFIED");
 
     return {
@@ -6100,7 +6221,11 @@ const BrowserMockBackend = {
     const target = records.find(r => String(r.id) === itemId);
     if (!target) return { success: false, error: "ITEM_NOT_FOUND: Item " + itemId + " not found.", code: 404 };
 
-    target.isActive = isActive;
+    if (canonicalType === "HabitsQuests") {
+      target.isArchived = !isActive;
+    } else {
+      target.isActive = isActive;
+    }
     target.updatedAt = new Date().toISOString();
     this._setTable(tableKey, records);
 
@@ -6302,13 +6427,14 @@ const BrowserMockBackend = {
     }
 
     if (eventType === "FOCUS_SPRINT" || eventType === "FOCUS_COMPLETED") {
-      const added = Number(eventPayload.minutes || eventPayload.durationMins || eventPayload.focusMinutes || 25);
+      const rawAdded = Number(eventPayload.minutes || eventPayload.durationMins || eventPayload.focusMinutes || 25);
+      const added = Number.isFinite(rawAdded) ? Math.min(240, Math.max(0, rawAdded)) : 25;
       profile.focusMinutes = Math.max(0, Number(profile.focusMinutes || 0) + added);
     } else if (eventType === "QUEST_APPROVED" || eventType === "HABIT_COMPLETED") {
       if (eventPayload.adherenceRate !== undefined) {
         profile.habitRate = Math.min(100, Math.max(0, Math.round(Number(eventPayload.adherenceRate))));
       } else {
-        const habits = this._getTable(this.KEYS.HABITS).filter(h => String(h.parentUserId) === String(student.linkedParentId) && !h.isArchived);
+        const habits = this._getTable(this.KEYS.HABITS).filter(h => String(h.parentUserId) === String(student.linkedParentId) && String(h.isArchived).toLowerCase() !== "true");
         const subs = this._getTable(this.KEYS.SUBMISSIONS).filter(s => String(s.studentId) === studentId && String(s.status) === "APPROVED" && String(s.reviewedAt || "").startsWith(today));
         profile.habitRate = habits.length > 0 ? Math.min(100, Math.round((subs.length / habits.length) * 100)) : 100;
       }
@@ -6722,17 +6848,18 @@ const BrowserMockBackend = {
 
     if (callerId) {
       const caller = users.find(u => String(u.id) === callerId);
-      if (caller) {
-        const callerRole = String(caller.role).toLowerCase();
-        if (callerRole === 'parent') {
-          try {
-            this._assertParentPairing(callerId, studentId);
-          } catch (err) {
-            return { success: false, error: err.message, code: 403 };
-          }
-        } else if (callerRole === 'student' && callerId !== studentId) {
-          return { success: false, error: "UNAUTHORIZED: Cannot view another student's answer sheet.", code: 403 };
+      if (!caller) {
+        return { success: false, error: 'UNAUTHORIZED: Unknown caller identity.', code: 403 };
+      }
+      const callerRole = String(caller.role).toLowerCase();
+      if (callerRole === 'parent') {
+        try {
+          this._assertParentPairing(callerId, studentId);
+        } catch (err) {
+          return { success: false, error: err.message, code: 403 };
         }
+      } else if (callerRole === 'student' && callerId !== studentId) {
+        return { success: false, error: "UNAUTHORIZED: Cannot view another student's answer sheet.", code: 403 };
       }
     }
 
@@ -6778,7 +6905,8 @@ const BrowserMockBackend = {
       return { success: false, error: 'STUDENT_NOT_FOUND' };
     }
 
-    const effectiveGrade = student.gradeClass || 'Class 3';
+    const effectiveGrade = this._normalizeGrade(student.gradeClass) || 'Class 3';
+    const normReqSubject = subject ? this._normalizeSubject(subject) : null;
     let canonicalType = 'CurriculumQuizzes';
     if (/daily/i.test(contentType) || /gk/i.test(contentType)) canonicalType = 'DailyKnowledge';
     else if (/story/i.test(contentType) || /lore/i.test(contentType)) canonicalType = 'Stories';
@@ -6786,16 +6914,21 @@ const BrowserMockBackend = {
 
     const tableKey = this._getContentKey(canonicalType);
     const allContent = this._getTable(tableKey).filter(item => {
-      const gradeMatch = !item.grade || String(item.grade).toLowerCase() === effectiveGrade.toLowerCase();
-      const activeMatch = item.isActive !== false && item.isActive !== 'false' && item.isActive !== 0;
-      const subjectMatch = !subject || !item.subject || String(item.subject).toLowerCase() === subject;
+      const itemGradeNorm = this._normalizeGrade(item.grade);
+      const gradeMatch = Boolean(itemGradeNorm) && itemGradeNorm === effectiveGrade;
+      const activeMatch = item.isActive !== false && String(item.isActive).toLowerCase() !== 'false' && item.isActive !== 0;
+      const subjectMatch = !normReqSubject || this._normalizeSubject(item.subject) === normReqSubject;
       return gradeMatch && activeMatch && subjectMatch;
     });
 
     allContent.sort((a, b) => (parseInt(a.orderIndex, 10) || 0) - (parseInt(b.orderIndex, 10) || 0));
 
+    const allowedIds = {};
+    allContent.forEach(item => { allowedIds[String(item.id)] = true; });
     const completions = this._getTable(this.KEYS.STUDENT_COMPLETIONS).filter(c => {
-      return String(c.studentId) === student.id && (String(c.contentType) === canonicalType || String(c.contentType) === contentType);
+      return String(c.studentId) === student.id &&
+        (String(c.contentType) === canonicalType || String(c.contentType) === contentType) &&
+        allowedIds[String(c.contentId)];
     });
     const completedIds = completions.map(c => String(c.contentId));
 
@@ -7536,9 +7669,9 @@ const BrowserMockBackend = {
     const reasonStr = String(reason || '').toLowerCase();
     const isStudentInjection = reasonStr.includes('student injected') || reasonStr.includes('exploit');
     const isParentAuthorized = Boolean(parentUserId);
-    const isLegacyDrill = coinsNum > 0 && coinsNum <= 25 && (status === 'Verified' || status === 'COMPLETED' || String(status).includes('Verified')) && !isStudentInjection;
+    const isLegacyDrill = coinsNum > 0 && coinsNum <= 25 && xpNum >= 0 && xpNum <= 50 && (status === 'Verified' || status === 'COMPLETED' || String(status).includes('Verified')) && !isStudentInjection;
 
-    if (coinsNum > 0 && !isParentAuthorized && !isLegacyDrill) {
+    if (!isParentAuthorized && !isLegacyDrill) {
       return { success: false, error: 'UNAUTHORIZED_COIN_AWARD: Direct wallet inflation prohibited' };
     }
 
@@ -7899,16 +8032,28 @@ const ZoptroApiClient = {
   call: function(methodName, payload) {
     if (this.isGasEnvironment()) {
       return new Promise(function(resolve, reject) {
-        google.script.run
-          .withSuccessHandler(resolve)
-          .withFailureHandler(reject)
-          [methodName](payload);
+        try {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(reject)
+            [methodName](payload);
+        } catch (err) {
+          reject(err);
+        }
       });
     } else {
-      return new Promise(function(resolve) {
+      return new Promise(function(resolve, reject) {
         setTimeout(function() {
-          const res = BrowserMockBackend[methodName](payload);
-          resolve(res);
+          try {
+            if (typeof BrowserMockBackend[methodName] !== 'function') {
+              resolve({ success: false, error: 'UNKNOWN_METHOD: ' + methodName, code: 404 });
+              return;
+            }
+            const res = BrowserMockBackend[methodName](payload);
+            resolve(res);
+          } catch (err) {
+            reject(err);
+          }
         }, 20);
       });
     }
@@ -8068,8 +8213,11 @@ const ZoptroApiClient = {
     let audioCtx = null;
 
     function initAudio() {
-      if (!audioCtx) {
-        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (!audioCtx && typeof window !== 'undefined') {
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtor) {
+          audioCtx = new AudioCtor();
+        }
       }
     }
 
@@ -8077,6 +8225,7 @@ const ZoptroApiClient = {
       if (!audioEnabled) return;
       try {
         initAudio();
+        if (!audioCtx || typeof audioCtx.createOscillator !== 'function') return;
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.connect(gain);
@@ -8090,7 +8239,7 @@ const ZoptroApiClient = {
           gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
           osc.start();
           osc.stop(audioCtx.currentTime + 0.25);
-        } else if (type === 'correct') {
+        } else if (type === 'correct' || type === 'achievement') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
           osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.08);
@@ -8230,16 +8379,21 @@ const ZoptroApiClient = {
       }
     ];
 
+    function getActiveSessionUser() {
+      return currentUser || null;
+    }
+
     function getActiveStudentId() {
       if (currentUser && currentUser.role === 'student' && currentUser.id) {
         return currentUser.id;
       }
+      if (activeChildId) {
+        return activeChildId;
+      }
       if (linkedChildren && linkedChildren.length > 0) {
-        const found = linkedChildren.find(c => c.id === activeChildId);
-        if (found) return found.id;
         return linkedChildren[0].id;
       }
-      return activeChildId || 'u_stu_demo';
+      return 'u_stu_demo';
     }
 
     function getActiveStudentProfile() {
@@ -8283,6 +8437,7 @@ const ZoptroApiClient = {
         updateAuthUI();
         updateGamificationUI();
       }
+      isNewsLoaded = false;
       if (typeof renderDailyGk === 'function') renderDailyGk();
       if (typeof renderCompetitiveExams === 'function') renderCompetitiveExams();
       if (typeof loadDynamicNews === 'function') loadDynamicNews();
@@ -8357,9 +8512,14 @@ const ZoptroApiClient = {
 
     function saveAuthSession(user, token, children) {
       currentUser = user;
+      if (user && user.role === 'student' && user.id) {
+        activeChildId = user.id;
+      }
       if (children && Array.isArray(children)) {
         linkedChildren = children;
-        if (children.length > 0) activeChildId = children[0].id;
+        if (children.length > 0 && (!activeChildId || !children.some(c => c.id === activeChildId))) {
+          activeChildId = children[0].id;
+        }
       }
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
@@ -8380,15 +8540,14 @@ const ZoptroApiClient = {
           window.localStorage.removeItem(AUTH_STORAGE_KEY);
         }
       } catch (e) {}
-      currentUser = {
-        id: 'u_stu_demo',
-        role: 'student',
-        fullName: 'Commander Divyank',
-        coins: 340,
-        xp: 680,
-        level: 3,
-        streak: 5
-      };
+      linkedChildren = DEFAULT_STUDENT_PROFILES.slice();
+      activeChildId = DEFAULT_STUDENT_PROFILES[0].id;
+      currentUser = Object.assign({}, DEFAULT_STUDENT_PROFILES[0]);
+      focusCoins = Number(currentUser.coins) || 340;
+      commanderXP = Number(currentUser.xp) || 680;
+      currentStreak = Number(currentUser.streak) || 5;
+      currentAvatar = currentUser.avatar || '🚀';
+      isNewsLoaded = false;
       updateAuthUI();
     }
 
@@ -8429,8 +8588,10 @@ const ZoptroApiClient = {
       if (headerChildSelector) {
         if (currentUser && (currentUser.role === 'parent' || currentUser.role === 'admin')) {
           headerChildSelector.classList.remove('hidden');
+          headerChildSelector.classList.add('flex');
         } else {
           headerChildSelector.classList.add('hidden');
+          headerChildSelector.classList.remove('flex');
         }
       }
 
@@ -9051,6 +9212,23 @@ const ZoptroApiClient = {
       playSound('coin');
       activeChildId = childId;
 
+      if (currentRole === 'divyank' || (currentUser && currentUser.role === 'student')) {
+        const profiles = (linkedChildren && linkedChildren.length > 0) ? linkedChildren : DEFAULT_STUDENT_PROFILES;
+        let targetChild = profiles.find(c => c.id === childId);
+        if (!targetChild && typeof BrowserMockBackend !== 'undefined' && BrowserMockBackend.KEYS) {
+          const users = BrowserMockBackend._getTable(BrowserMockBackend.KEYS.USERS) || [];
+          targetChild = users.find(u => u.id === childId);
+        }
+        if (targetChild) {
+          currentUser = Object.assign({ role: 'student' }, targetChild);
+          focusCoins = Number(currentUser.coins) || 0;
+          commanderXP = Number(currentUser.xp) || 0;
+          currentStreak = Number(currentUser.streak) || 0;
+          currentAvatar = currentUser.avatar || (childId === 'u_stu_priya' ? '🔬' : '🚀');
+        }
+      }
+
+      isNewsLoaded = false;
       renderParentChildSelector();
       updateActiveChildDisplay();
       renderVerificationQueue();
@@ -9151,7 +9329,7 @@ const ZoptroApiClient = {
           closeParentPinPrompt();
           if (!currentUser || currentUser.role !== 'parent') {
             const studentId = currentUser ? currentUser.id : 'u_stu_demo';
-            currentUser = {
+            const parentObj = (res.user) ? res.user : {
               id: parentId,
               role: 'parent',
               fullName: 'Commander Parent',
@@ -9159,7 +9337,7 @@ const ZoptroApiClient = {
               pairingCode: (currentUser && currentUser.pairingCode) || 'ZOP360',
               linkedStudentId: studentId
             };
-            updateAuthUI();
+            saveAuthSession(parentObj, res.token || ('tok_' + parentId + '_' + Date.now()));
           }
           activateParentRole();
         } else {
@@ -9215,7 +9393,7 @@ const ZoptroApiClient = {
           <div class="flex items-center space-x-2">
             ${statusBadge}
             <span class="text-[#F65800] font-bold">+${h.points} Pts</span>
-            ${currentRole === 'parent' ? `<button onclick="deleteHabit('${h.id}')" class="text-[#D80707] hover:text-[#09293D] ml-1 font-bold">✕</button>` : ''}
+            ${currentRole === 'parent' ? `<button onclick="archiveHabit('${h.id}')" aria-label="Archive habit" class="text-[#D80707] hover:text-[#09293D] ml-1 font-bold">✕</button>` : ''}
           </div>
         `;
         container.appendChild(row);
@@ -9299,6 +9477,68 @@ const ZoptroApiClient = {
       document.getElementById('xpProgressBar').style.width = `${(curLvlXp / 250) * 100}%`;
     }
 
+    function saveNewTask() {
+      const titleEl = document.getElementById('newTaskTitle');
+      const ptsEl = document.getElementById('newTaskPoints');
+      const iconEl = document.getElementById('newTaskIcon');
+      const title = titleEl ? titleEl.value.trim() : '';
+      const points = ptsEl ? (parseInt(ptsEl.value, 10) || 15) : 15;
+      const icon = (iconEl && iconEl.value.trim()) ? iconEl.value.trim() : '⭐';
+
+      if (!title) {
+        alertCustom("Title Required", "Please enter a habit milestone title.");
+        return;
+      }
+
+      if (currentRole !== 'parent' || !currentUser || currentUser.role !== 'parent') {
+        alertCustom("Parent Authorization Required", "Switch to Parent HQ to create new habit milestones.");
+        return;
+      }
+
+      const payload = {
+        title: title,
+        points: Math.max(5, Math.min(200, points)),
+        xp: Math.max(10, Math.min(400, points * 2)),
+        icon: icon,
+        category: 'routine',
+        timeSlot: 'Daily'
+      };
+
+      const finishUi = function(savedId) {
+        habitsList.push({
+          id: savedId || ('h_' + Date.now()),
+          title: payload.title,
+          points: payload.points,
+          xp: payload.xp,
+          icon: payload.icon,
+          completed: false,
+          status: 'AVAILABLE'
+        });
+        if (titleEl) titleEl.value = '';
+        if (typeof closeAddTaskModal === 'function') closeAddTaskModal();
+        renderHabits();
+        if (typeof renderParentHabitsCRUD === 'function') renderParentHabitsCRUD();
+        playSound('correct');
+      };
+
+      if (typeof ZoptroApiClient !== 'undefined') {
+        ZoptroApiClient.saveHabit({
+          habitData: payload,
+          parentUserId: currentUser.id
+        }).then(function(res) {
+          if (res && res.success) {
+            finishUi(res.habit && res.habit.id ? res.habit.id : undefined);
+          } else {
+            alertCustom("Save Failed", (res && res.error) ? res.error : "Could not save habit.");
+          }
+        }).catch(function(err) {
+          alertCustom("Error", (err && err.message) ? err.message : "Could not save habit.");
+        });
+      } else {
+        finishUi();
+      }
+    }
+
     // ==========================================
     // PARENT INSTANT RESPECT AWARDS
     // ==========================================
@@ -9346,7 +9586,7 @@ const ZoptroApiClient = {
         tbody.insertBefore(tr, tbody.firstChild);
       }
 
-      // Sync via ZoptroApiClient
+      // Sync via ZoptroApiClient (single call — backend updates Coins, XP, Level & logs)
       const pId = currentUser.id || 'u_par_demo';
       if (typeof ZoptroApiClient !== 'undefined') {
         ZoptroApiClient.awardParentBonus({
@@ -9355,9 +9595,13 @@ const ZoptroApiClient = {
           coins: points,
           reason: reason
         });
-        ZoptroApiClient.updateWalletCoins(points, points * 2, reason, "Respect & Family Honor", "✅ Parent Awarded");
       } else if (typeof google !== 'undefined' && google.script && google.script.run) {
-        google.script.run.updateWalletCoins(points, points * 2, reason, "Respect & Family Honor", "✅ Parent Awarded");
+        google.script.run.awardParentBonus({
+          parentUserId: pId,
+          studentId: targetStudentId,
+          coins: points,
+          reason: reason
+        });
       }
 
       // Refresh Child Selector Pill so coin count updates immediately
@@ -9423,9 +9667,13 @@ const ZoptroApiClient = {
     function renderGkFactsDigest() {
       const natContainer = document.getElementById('gkNationalFactsList');
       const worldContainer = document.getElementById('gkWorldFactsList');
+      const natBadge = document.getElementById('gkNationalCountBadge');
+      const worldBadge = document.getElementById('gkWorldCountBadge');
       if (!natContainer || !worldContainer) return;
 
       if (!currentDailyGkItems || currentDailyGkItems.length === 0) {
+        if (natBadge) natBadge.innerText = '0 Facts';
+        if (worldBadge) worldBadge.innerText = '0 Facts';
         natContainer.innerHTML = '<div class="p-4 text-xs text-[#666D57]">No national facts available for this grade yet.</div>';
         worldContainer.innerHTML = '<div class="p-4 text-xs text-[#666D57]">No international facts available for this grade yet.</div>';
         return;
@@ -9433,8 +9681,13 @@ const ZoptroApiClient = {
 
       const natFacts = currentDailyGkItems.filter(d => d.domain === 'national' || d.category === 'national' || !d.domain);
       const worldFacts = currentDailyGkItems.filter(d => d.domain === 'international' || d.category === 'international');
+      const natList = natFacts.length > 0 ? natFacts : currentDailyGkItems.slice(0, Math.ceil(currentDailyGkItems.length / 2));
+      const worldList = worldFacts.length > 0 ? worldFacts : currentDailyGkItems.slice(Math.ceil(currentDailyGkItems.length / 2));
 
-      natContainer.innerHTML = (natFacts.length > 0 ? natFacts : currentDailyGkItems.slice(0, Math.ceil(currentDailyGkItems.length / 2))).map((f, idx) => `
+      if (natBadge) natBadge.innerText = `${natList.length} Facts`;
+      if (worldBadge) worldBadge.innerText = `${worldList.length} Facts`;
+
+      natContainer.innerHTML = natList.map((f, idx) => `
         <div class="p-2.5 rounded-none bg-[#F9F8F3] border-l-4 border-[#1C5682] space-y-1 font-sans">
           <div class="text-[#09293D] font-bold text-xs">${idx + 1}. ${f.question || f.q || f.factTitle || 'National Fact'}</div>
           <div class="text-[#666D57] font-bold text-xs">Answer: ${Array.isArray(f.options) && f.correctAnswerIndex !== undefined ? f.options[f.correctAnswerIndex] : (f.answer || 'Verified')}</div>
@@ -9442,7 +9695,7 @@ const ZoptroApiClient = {
         </div>
       `).join('');
 
-      worldContainer.innerHTML = (worldFacts.length > 0 ? worldFacts : currentDailyGkItems.slice(Math.ceil(currentDailyGkItems.length / 2))).map((f, idx) => `
+      worldContainer.innerHTML = worldList.map((f, idx) => `
         <div class="p-2.5 rounded-none bg-[#F9F8F3] border-l-4 border-[#F65800] space-y-1 font-sans">
           <div class="text-[#09293D] font-bold text-xs">${idx + 1}. ${f.question || f.q || f.factTitle || 'Global Fact'}</div>
           <div class="text-[#666D57] font-bold text-xs">Answer: ${Array.isArray(f.options) && f.correctAnswerIndex !== undefined ? f.options[f.correctAnswerIndex] : (f.answer || 'Verified')}</div>
@@ -9489,6 +9742,8 @@ const ZoptroApiClient = {
       if (scopeBadge) scopeBadge.innerText = isNational ? '🇮🇳 National (India)' : '🌐 International (World)';
       const qProgLabel = document.getElementById('gkQProgressLabel');
       if (qProgLabel) qProgLabel.innerText = 'Question ' + (currentGkIndex + 1) + ' of ' + totalCount;
+      const totalLabel = document.getElementById('gkTotalCountLabel');
+      if (totalLabel) totalLabel.innerText = totalCount;
       const qText = document.getElementById('gkQuestionText');
       if (qText) qText.innerText = q.question || q.q || '';
 
@@ -9607,10 +9862,12 @@ const ZoptroApiClient = {
 
     function navigateGk(direction) {
       if (!currentDailyGkItems || currentDailyGkItems.length === 0) return;
-      if (direction === 'next' && currentGkIndex < currentDailyGkItems.length - 1) {
+      const isNext = (direction === 'next' || direction === 1);
+      const isPrev = (direction === 'prev' || direction === -1);
+      if (isNext && currentGkIndex < currentDailyGkItems.length - 1) {
         currentGkIndex++;
         renderGkQuestion();
-      } else if (direction === 'prev' && currentGkIndex > 0) {
+      } else if (isPrev && currentGkIndex > 0) {
         currentGkIndex--;
         renderGkQuestion();
       }
@@ -9649,12 +9906,15 @@ const ZoptroApiClient = {
         });
       }
 
+      const correctCount = qResponses.filter(r => r.isCorrect).length;
+      const computedScore = qResponses.length > 0 ? Math.round((correctCount / qResponses.length) * 100) : 0;
+
       if (typeof ZoptroApiClient !== 'undefined') {
         ZoptroApiClient.recordContentCompletion({
           studentId: studentId,
           contentType: 'daily_knowledge',
           contentId: contentId,
-          score: 100,
+          score: computedScore,
           answers: gkUserAnswers,
           questionResponses: qResponses
         }).then(function(res) {
@@ -10163,7 +10423,18 @@ const ZoptroApiClient = {
       }).join('');
     }
 
+    let pyqpTimedExamInterval = null;
+    let pyqpTimedSecondsRemaining = 0;
+
     function selectCompetitiveExam(examKey) {
+      if (pyqpTimedExamInterval) {
+        clearInterval(pyqpTimedExamInterval);
+        pyqpTimedExamInterval = null;
+      }
+      const clockPill = document.getElementById('examTimedClockPill');
+      if (clockPill) clockPill.classList.add('hidden');
+      const finishBtn = document.getElementById('examFinishTimedBtn');
+      if (finishBtn) finishBtn.classList.add('hidden');
       currentSelectedExamKey = examKey;
       currentDailyPracticeIdx = 0;
       activeExamQuizSession = null;
@@ -10316,6 +10587,14 @@ const ZoptroApiClient = {
         }
       }
 
+      if (activeExamQuizSession && activeExamQuizSession.responses) {
+        activeExamQuizSession.responses[currentDailyPracticeIdx] = {
+          selected: selected,
+          correct: correct,
+          isCorrect: selected === correct
+        };
+      }
+
       if (typeof ZoptroApiClient !== 'undefined') {
         const studentId = getActiveStudentId();
         const list = getActivePracticeList();
@@ -10395,15 +10674,15 @@ const ZoptroApiClient = {
         yearSelect.value = yr;
       }
 
-      const modeLabel = targetCount === 35 ? 'Full Official Exam (35 Qs • 60 Mins)' : (targetCount === 15 ? 'Standard Mock Test (15 Qs • 20 Mins)' : 'Quick Sprint Drill (5 Qs • 5 Mins)');
-      if (heading) heading.innerText = yr + ' Official Question Paper (' + (targetCount === 35 ? '35 Questions' : (targetCount === 15 ? '15 Questions' : '5 Questions')) + ') • ' + studentGrade;
-      if (desc) desc.innerText = 'Loaded authentic ' + yr + ' ' + modeLabel + ' for ' + studentGrade + ' with full step-by-step solution keys. Covers Logical Reasoning, Mathematical Concepts, Everyday Discovery & Achievers Section.';
+      const modeLabel = targetCount === 35 ? 'Full Skill Benchmark (35 Qs • 60 Mins)' : (targetCount === 15 ? 'Standard Mock Test (15 Qs • 20 Mins)' : 'Quick Sprint Drill (5 Qs • 5 Mins)');
+      if (heading) heading.innerText = yr + ' Practice Question Set (' + (targetCount === 35 ? '35 Questions' : (targetCount === 15 ? '15 Questions' : '5 Questions')) + ') • ' + studentGrade;
+      if (desc) desc.innerText = 'Loaded ' + yr + ' ' + modeLabel + ' for ' + studentGrade + ' with full step-by-step solution keys. Covers Logical Reasoning, Mathematical Concepts, Everyday Discovery & Achievers Section.';
 
       // Update viewer header
       const badge = document.getElementById('pyqpViewerYearBadge');
       if (badge) badge.innerText = yr;
       const viewerTitle = document.getElementById('pyqpViewerTitle');
-      if (viewerTitle) viewerTitle.innerText = yr + ' Authentic Question Paper • ' + paper.questions.length + ' Questions';
+      if (viewerTitle) viewerTitle.innerText = yr + ' Practice Question Set • ' + paper.questions.length + ' Questions';
       const viewerSub = document.getElementById('pyqpViewerSub');
       if (viewerSub) viewerSub.innerText = studentGrade + ' • ' + modeLabel + ' with Step-by-Step Solutions';
 
@@ -10452,10 +10731,12 @@ const ZoptroApiClient = {
         // Question header
         let optionsHtml = '';
         const opts = item.options || item.opts || [];
+        const correctIdx = Number(item.correctAnswerIndex !== undefined ? item.correctAnswerIndex : (item.c !== undefined ? item.c : (item.correctOptionIndex !== undefined ? item.correctOptionIndex : 0)));
+        const expText = item.explanation || item.exp || 'Standard mathematical and logical reasoning applies.';
         opts.forEach((optText, optIdx) => {
           const letter = String.fromCharCode(65 + optIdx);
           optionsHtml += `
-            <button onclick="handlePyqpInPlaceAnswer(${idx}, ${optIdx}, ${item.c})" id="pyqp-opt-${idx}-${optIdx}" class="pyqp-opt-btn flex items-center space-x-2.5 p-3 rounded-none border border-[#DED9D3] bg-[#F9F8F3] hover:bg-[#F4F2EA] text-left text-xs font-sans text-[#09293D] transition">
+            <button onclick="handlePyqpInPlaceAnswer(${idx}, ${optIdx}, ${correctIdx})" id="pyqp-opt-${idx}-${optIdx}" class="pyqp-opt-btn flex items-center space-x-2.5 p-3 rounded-none border border-[#DED9D3] bg-[#F9F8F3] hover:bg-[#F4F2EA] text-left text-xs font-sans text-[#09293D] transition">
               <span class="w-6 h-6 flex-shrink-0 flex items-center justify-center font-bold bg-[#09293D] text-white text-xs">${letter}</span>
               <span class="leading-relaxed flex-1">${optText}</span>
               <span id="pyqp-opt-icon-${idx}-${optIdx}" class="text-xs"></span>
@@ -10485,15 +10766,15 @@ const ZoptroApiClient = {
               <span>💡</span>
               <span id="pyqp-exp-btn-text-${idx}">Show Solution & Reasoning</span>
             </button>
-            <span class="text-xs text-[#666D57]">SOF Authentic Benchmark</span>
+            <span class="text-xs text-[#666D57]">Grade-Aligned Skill Mock</span>
           </div>
 
           <div id="pyqp-exp-${idx}" class="hidden p-3 bg-[#F8FFE1] border border-[#7FBF19] text-xs text-[#09293D] space-y-1.5 font-sans leading-relaxed">
             <div class="font-bold text-[#28540A] flex items-center gap-1.5">
               <span>✓ Correct Answer:</span>
-              <span>Option ${String.fromCharCode(65 + (item.c || 0))} (${opts[item.c || 0] || ''})</span>
+              <span>Option ${String.fromCharCode(65 + correctIdx)} (${opts[correctIdx] || ''})</span>
             </div>
-            <div class="text-[#09293D]"><strong>Detailed Explanation:</strong> ${item.exp || 'Standard mathematical reasoning applies.'}</div>
+            <div class="text-[#09293D]"><strong>Detailed Explanation:</strong> ${expText}</div>
             ${item.hint ? '<div class="text-[#666D57]"><strong>Key Concept / Hint:</strong> ' + item.hint + '</div>' : ''}
           </div>
         `;
@@ -10582,16 +10863,40 @@ const ZoptroApiClient = {
         }
       }
 
+      // Inline feedback banner for this question
+      const feedbackEl = document.getElementById('pyqp-feedback-' + qIdx);
+      if (feedbackEl) {
+        feedbackEl.classList.remove('hidden');
+        feedbackEl.className = isCorrect
+          ? "p-3 rounded-none text-xs font-sans bg-[#F8FFE1] border border-[#7FBF19] text-[#28540A] font-bold"
+          : "p-3 rounded-none text-xs font-sans bg-[#FFF0ED] border border-[#F65800] text-[#932300] font-bold";
+        feedbackEl.innerText = isCorrect
+          ? (isFirstAttempt ? '✅ Correct! +2 Focus Coins & +5 XP earned.' : '✅ Correct answer!')
+          : '💡 Not quite — review the highlighted solution below.';
+      }
+
       // Award rewards if first attempt and correct
       if (isFirstAttempt && isCorrect) {
         const studentId = getActiveStudentId();
-        const user = getActiveUser();
-        if (user) {
-          user.coins = (user.coins || 0) + 2;
-          user.xp = (user.xp || 0) + 5;
-          saveUserState();
-          updateWalletDisplay();
-          showDailyPracticeFeedback(true, '+2 Coins & +5 XP Awarded! 🎉');
+        focusCoins += 2;
+        commanderXP += 5;
+        if (currentUser && currentUser.role === 'student') {
+          currentUser.coins = focusCoins;
+          currentUser.xp = commanderXP;
+          currentUser.level = Math.floor(commanderXP / 250) + 1;
+        }
+        if (Array.isArray(linkedChildren)) {
+          const linked = linkedChildren.find(c => c.id === studentId);
+          if (linked) {
+            linked.coins = focusCoins;
+            linked.xp = commanderXP;
+            linked.level = Math.floor(commanderXP / 250) + 1;
+          }
+        }
+        updateGamificationUI();
+        popFloatingCoin(typeof window !== 'undefined' ? window.innerWidth / 2 : 300, typeof window !== 'undefined' ? window.innerHeight / 2 : 200, '+2 🪙 • +5 XP');
+        if (typeof ZoptroApiClient !== 'undefined' && typeof ZoptroApiClient.updateWalletCoins === 'function') {
+          ZoptroApiClient.updateWalletCoins(2, 5, 'PYQP In-Place Practice Q' + (qIdx + 1), 'Exam Practice', 'Verified', null, studentId).catch(function() {});
         }
       }
 
@@ -10663,6 +10968,52 @@ const ZoptroApiClient = {
       summary.innerText = answeredCount + ' of ' + total + ' Answered (' + correctCount + ' Correct) • Click question number to jump';
     }
 
+    function updatePyqpTimerDisplay() {
+      const clockPill = document.getElementById('examTimedClockPill');
+      if (!clockPill) return;
+      const mins = String(Math.floor(Math.max(0, pyqpTimedSecondsRemaining) / 60)).padStart(2, '0');
+      const secs = String(Math.max(0, pyqpTimedSecondsRemaining) % 60).padStart(2, '0');
+      clockPill.innerText = '⏱️ ' + mins + ':' + secs;
+    }
+
+    function finishTimedPyqpExam() {
+      if (pyqpTimedExamInterval) {
+        clearInterval(pyqpTimedExamInterval);
+        pyqpTimedExamInterval = null;
+      }
+      const clockPill = document.getElementById('examTimedClockPill');
+      if (clockPill) clockPill.classList.add('hidden');
+      const finishBtn = document.getElementById('examFinishTimedBtn');
+      if (finishBtn) finishBtn.classList.add('hidden');
+
+      const session = activeExamQuizSession;
+      if (!session || !Array.isArray(session.questions)) return;
+      const total = session.questions.length;
+      const responsesObj = session.responses || {};
+      const answeredCount = Object.keys(responsesObj).length;
+      const correctCount = Object.values(responsesObj).filter(r => r && r.isCorrect).length;
+      const pct = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+
+      const feedback = document.getElementById('dailyPracticeFeedbackBox');
+      if (feedback) {
+        feedback.classList.remove('hidden');
+        feedback.innerHTML = '🏁 <strong>Mock Test Summary (' + session.title + '):</strong> ' + correctCount + ' / ' + total + ' correct (' + pct + '% • ' + answeredCount + ' answered).';
+      }
+
+      if (typeof ZoptroApiClient !== 'undefined') {
+        ZoptroApiClient.recordContentCompletion({
+          studentId: getActiveStudentId(),
+          contentType: 'curriculum_quiz',
+          contentId: session.id,
+          score: pct,
+          answers: responsesObj
+        }).catch(function() {});
+      }
+
+      playSound('correct');
+      alertCustom("Mock Test Complete! 🏆", `Score: ${correctCount}/${total} (${pct}%)\nAnswered: ${answeredCount} questions.`);
+    }
+
     function startSelectedPyqpExam() {
       const select = document.getElementById('pyqpYearSelect');
       const modeSelect = document.getElementById('pyqpModeSelect');
@@ -10672,14 +11023,33 @@ const ZoptroApiClient = {
       const paper = getPyqpPaperForYearAndGrade(yr, studentGrade, targetCount);
       playSound('correct');
 
-      const modeTag = targetCount === 35 ? 'FULL 35-Q EXAM' : (targetCount === 15 ? '15-Q MOCK TEST' : '5-Q QUICK SPRINT');
+      const modeTag = targetCount === 35 ? 'FULL 35-Q MOCK' : (targetCount === 15 ? '15-Q MOCK TEST' : '5-Q QUICK SPRINT');
       activeExamQuizSession = {
         id: 'pyqp_' + yr + '_' + targetCount,
-        title: yr + ' OFFICIAL PAPER (' + modeTag + ') • ' + studentGrade.toUpperCase(),
+        title: yr + ' PRACTICE PAPER (' + modeTag + ') • ' + studentGrade.toUpperCase(),
         gradeClass: studentGrade,
-        questions: paper.questions
+        questions: paper.questions,
+        responses: {}
       };
       currentDailyPracticeIdx = 0;
+
+      if (pyqpTimedExamInterval) {
+        clearInterval(pyqpTimedExamInterval);
+        pyqpTimedExamInterval = null;
+      }
+      pyqpTimedSecondsRemaining = targetCount === 35 ? 3600 : (targetCount === 15 ? 1200 : 300);
+      const clockPill = document.getElementById('examTimedClockPill');
+      if (clockPill) clockPill.classList.remove('hidden');
+      const finishBtn = document.getElementById('examFinishTimedBtn');
+      if (finishBtn) finishBtn.classList.remove('hidden');
+      updatePyqpTimerDisplay();
+      pyqpTimedExamInterval = setInterval(function() {
+        pyqpTimedSecondsRemaining = Math.max(0, pyqpTimedSecondsRemaining - 1);
+        updatePyqpTimerDisplay();
+        if (pyqpTimedSecondsRemaining <= 0) {
+          finishTimedPyqpExam();
+        }
+      }, 1000);
 
       switchExamSubTab('dailyPractice');
       renderDailyPracticeQuestion();
@@ -10702,16 +11072,17 @@ const ZoptroApiClient = {
 
       years.forEach(yr => {
         const isSelected = String(yr) === selectedYr;
-        const card = document.createElement('div');
+        const card = document.createElement('button');
+        card.type = 'button';
         card.className = isSelected
-          ? "bg-[#09293D] text-white border-2 border-[#09293D] p-2.5 rounded-none flex items-center justify-between cursor-pointer transition text-xs font-sans"
-          : "bg-white border border-[#DED9D3] hover:border-[#09293D] p-2.5 rounded-none flex items-center justify-between cursor-pointer transition text-xs font-sans";
+          ? "bg-[#09293D] text-white border-2 border-[#09293D] p-2.5 rounded-none flex items-center justify-between cursor-pointer transition text-xs font-sans text-left w-full"
+          : "bg-white border border-[#DED9D3] hover:border-[#09293D] p-2.5 rounded-none flex items-center justify-between cursor-pointer transition text-xs font-sans text-left w-full";
         card.innerHTML = `
           <div>
             <div class="font-bold ${isSelected ? 'text-white' : 'text-[#09293D]'}">${yr}</div>
             <div class="text-xs ${isSelected ? 'text-[#D9E6EB]' : 'text-[#666D57]'}">Set A</div>
           </div>
-          <button class="px-2 py-1 ${isSelected ? 'bg-[#F65800] text-white' : 'bg-[#F4F2EA] text-[#09293D]'} rounded-none text-xs font-bold border ${isSelected ? 'border-[#F65800]' : 'border-[#DED9D3]'}">${isSelected ? '✓ Loaded' : 'Load'}</button>
+          <span class="px-2 py-1 ${isSelected ? 'bg-[#F65800] text-white' : 'bg-[#F4F2EA] text-[#09293D]'} rounded-none text-xs font-bold border ${isSelected ? 'border-[#F65800]' : 'border-[#DED9D3]'}">${isSelected ? '✓ Loaded' : 'Load'}</span>
         `;
         card.onclick = () => {
           loadPyqpByYear(yr);
@@ -11105,34 +11476,42 @@ const ZoptroApiClient = {
       const contentId = currentStoryData ? currentStoryData.id : 'story_01';
 
       const qResponses = [];
-      if (currentStoryData) {
-        const qList = currentStoryData.questions || currentStoryData.reflectionQuestions || [];
-        qList.forEach((q, idx) => {
-          const choice = currentStoryAnswers[idx];
-          const opts = q.options || [];
-          qResponses.push({
-            grade: getActiveStudentGrade(),
-            contentType: 'story',
-            contentId: contentId,
-            questionId: q.id || ('story_q_' + (idx + 1)),
-            questionText: q.question || q.text || 'Story reflection',
-            options: opts,
-            studentChoiceIndex: choice !== undefined ? Number(choice) : 0,
-            studentChoiceText: (choice !== undefined && opts[choice]) ? opts[choice] : '',
-            correctOptionIndex: q.correctAnswerIndex !== undefined ? Number(q.correctAnswerIndex) : 0,
-            isCorrect: true,
-            pointsEarned: 20,
-            explanation: q.takeaway || 'Virtue reflection completed.'
-          });
+      const qList = (Array.isArray(currentStoryQuestions) && currentStoryQuestions.length > 0)
+        ? currentStoryQuestions
+        : ((currentStoryData && (currentStoryData.questions || currentStoryData.reflectionQuestions)) || []);
+      qList.forEach((q, idx) => {
+        const choice = currentStoryAnswers[idx];
+        const opts = q.options || [];
+        const correctIdx = q.correctAnswerIndex !== undefined
+          ? Number(q.correctAnswerIndex)
+          : (q.correctOptionIndex !== undefined ? Number(q.correctOptionIndex) : 0);
+        const hasKey = (q.correctAnswerIndex !== undefined || q.correctOptionIndex !== undefined);
+        const isCorr = choice !== undefined ? (hasKey ? Number(choice) === correctIdx : true) : false;
+        qResponses.push({
+          grade: getActiveStudentGrade(),
+          contentType: 'story',
+          contentId: contentId,
+          questionId: q.id || ('story_q_' + (idx + 1)),
+          questionText: q.question || q.questionText || q.text || 'Story reflection',
+          options: opts,
+          studentChoiceIndex: choice !== undefined ? Number(choice) : -1,
+          studentChoiceText: (choice !== undefined && opts[choice]) ? opts[choice] : '',
+          correctOptionIndex: correctIdx,
+          isCorrect: isCorr,
+          pointsEarned: isCorr ? 20 : 0,
+          explanation: q.explanation || q.takeaway || 'Virtue reflection completed.'
         });
-      }
+      });
+
+      const correctStoryCount = qResponses.filter(r => r.isCorrect).length;
+      const storyScore = qResponses.length > 0 ? Math.round((correctStoryCount / qResponses.length) * 100) : 100;
 
       if (typeof ZoptroApiClient !== 'undefined') {
         ZoptroApiClient.recordContentCompletion({
           studentId: studentId,
           contentType: 'story',
           contentId: contentId,
-          score: 100,
+          score: storyScore,
           answers: currentStoryAnswers,
           questionResponses: qResponses
         }).then(function(res) {
@@ -11235,7 +11614,7 @@ const ZoptroApiClient = {
               const keys = ['A', 'B', 'C', 'D'];
               choices = currentEqData.options.map((opt, oIdx) => ({
                 key: keys[oIdx] || String(oIdx + 1),
-                text: opt,
+                text: (opt && typeof opt === 'object') ? (opt.text || opt.label || JSON.stringify(opt)) : String(opt),
                 consequence: oIdx === (currentEqData.recommendedOptionIndex !== undefined ? currentEqData.recommendedOptionIndex : 1)
                   ? (currentEqData.reflectionPrompt || 'Courageous and empathetic choice that builds trust.')
                   : 'Reflect on how this choice might avoid responsibility or impact others.'
@@ -11519,30 +11898,29 @@ const ZoptroApiClient = {
     // ==========================================
     // REWARD VAULT CATALOG
     // ==========================================
-    const rewardsCatalog = [
-      { id: 'r1', title: '35-Min Screen / Gaming Pass', cost: 80, icon: '🎮', desc: 'Watch your favorite cartoon or play on tablet.' },
-      { id: 'r2', title: 'Weekend Ice Cream / Dessert Treat', cost: 250, icon: '🍦', desc: 'Choose your favorite scoop during weekend family dinner.' },
-      { id: 'r3', title: 'Pick Family Weekend Movie / Outing', cost: 500, icon: '🎬', desc: 'You choose the movie or destination for family weekend!' },
-      { id: 'r4', title: 'New Lego Set / Model Toy Car', cost: 1200, icon: '🏎️', desc: 'Milestone prize for outstanding focus and consistency.' }
+    let rewardsCatalog = [
+      { id: 'rw_1', title: '35-Min Gaming / Roblox Pass', cost: 80, costCoins: 80, icon: '🎮', desc: 'Enjoy your favorite game or screen reward.' },
+      { id: 'rw_2', title: 'Favorite Ice Cream Treat / Milkshake', cost: 50, costCoins: 50, icon: '🍦', desc: 'Choose your favorite scoop or milkshake treat!' },
+      { id: 'rw_3', title: 'Weekend Science / Lego Kit', cost: 200, costCoins: 200, icon: '🧩', desc: 'Build an exciting science or Lego creative kit.' },
+      { id: 'rw_4', title: 'Special Park / Cycling Outing with Dad', cost: 120, costCoins: 120, icon: '🚴', desc: 'Quality outdoor cycling and adventure time.' }
     ];
 
-    function renderRewardsCatalog() {
+    function paintRewardsGrid(items) {
       const grid = document.getElementById('rewardsGridContainer');
+      if (!grid) return;
       grid.innerHTML = '';
-      rewardsCatalog.forEach(rw => {
+      (items || rewardsCatalog).forEach(rw => {
+        const coinCost = rw.costCoins !== undefined ? rw.costCoins : (rw.cost || 80);
         const card = document.createElement('div');
         card.className = "bg-white border border-[#DED9D3] rounded-none p-5  space-y-3 font-sans text-xs flex flex-col justify-between";
         card.innerHTML = `
           <div>
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 93.9200 93.9200" aria-hidden="true" focusable="false" class="brand-icon">
-
-<path fill="currentColor" fill-rule="nonzero" d="M40.26 69.31 L40.16 69.2 L40.05 69.31 L18.37 47.63 L29.18 36.81 L40.16 47.79 L65.07 22.88 L75.88 33.69 Z M46.96 4 C23.23 4 4 23.24 4 46.96 C4 70.69 23.23 89.92 46.96 89.92 C70.69 89.92 89.92 70.69 89.92 46.96 C89.92 23.24 70.69 4 46.96 4"/>
-</svg>
+            <span class="text-xl" aria-hidden="true">${rw.icon || '🎁'}</span>
             <h4 class="font-display font-bold text-sm text-[#09293D] mt-2">${rw.title}</h4>
-            <p class="text-xs text-[#666D57] mt-1">${rw.desc}</p>
+            <p class="text-xs text-[#666D57] mt-1">${rw.desc || rw.category || 'Parent-approved reward milestone.'}</p>
           </div>
           <div class="pt-3 border-t border-[#D9E6EB] flex items-center justify-between">
-            <span class="text-[#F65800] font-bold">🪙 ${rw.cost} Coins</span>
+            <span class="text-[#F65800] font-bold">🪙 ${coinCost} Coins</span>
             <button onclick="claimReward('${rw.id}')" class="px-3 py-1.5 bg-[#09293D] hover:bg-[#1C5682] text-white font-bold rounded-none transition">Claim</button>
           </div>
         `;
@@ -11550,15 +11928,37 @@ const ZoptroApiClient = {
       });
     }
 
+    function renderRewardsCatalog() {
+      paintRewardsGrid(rewardsCatalog);
+      if (typeof ZoptroApiClient !== 'undefined' && typeof ZoptroApiClient.getRewardsCatalog === 'function') {
+        const studentId = getActiveStudentId();
+        ZoptroApiClient.getRewardsCatalog({ userId: studentId }).then(function(res) {
+          if (res && res.success && Array.isArray(res.rewards) && res.rewards.length > 0) {
+            rewardsCatalog = res.rewards.map(function(r) {
+              return Object.assign({}, r, { cost: r.costCoins !== undefined ? r.costCoins : r.cost });
+            });
+            paintRewardsGrid(rewardsCatalog);
+          }
+        }).catch(function() {});
+      }
+    }
+
     function claimReward(id) {
       const rw = rewardsCatalog.find(r => r.id === id);
       if (!rw) return;
-      if (focusCoins < rw.cost) {
+      const rwCost = rw.costCoins !== undefined ? rw.costCoins : (rw.cost || 0);
+      const profile = getActiveStudentProfile();
+      if (profile && (profile.allowRewardRedemptions === false || String(profile.allowRewardRedemptions).toUpperCase() === 'FALSE')) {
         playSound('wrong');
-        alertCustom("Need More Coins!", `You need ${rw.cost} Focus Coins. Solve today's GK or complete study blocks to earn more!`);
+        alertCustom("Redemptions Paused", "Your parent has temporarily paused reward redemptions for your profile.");
         return;
       }
-      const studentId = (currentUser && currentUser.role === 'student') ? currentUser.id : 'u_stu_demo';
+      if (focusCoins < rwCost) {
+        playSound('wrong');
+        alertCustom("Need More Coins!", `You need ${rwCost} Focus Coins. Solve today's GK or complete study blocks to earn more!`);
+        return;
+      }
+      const studentId = getActiveStudentId();
 
       if (typeof ZoptroApiClient !== 'undefined') {
         ZoptroApiClient.submitRedemptionRequest({
@@ -11567,7 +11967,7 @@ const ZoptroApiClient = {
         }).then(function(res) {
           if (res && res.success) {
             playSound('correct');
-            focusCoins = Math.max(0, focusCoins - rw.cost);
+            focusCoins = Math.max(0, focusCoins - rwCost);
             updateGamificationUI();
             alertCustom("Reward Requested! 🎁", `Your redemption request for "${rw.title}" has been submitted to the Parent Verification Queue. Coins are held in escrow until approved.`);
             if (typeof renderVerificationQueue === 'function') renderVerificationQueue();
@@ -11578,7 +11978,7 @@ const ZoptroApiClient = {
         });
       } else {
         playSound('correct');
-        focusCoins -= rw.cost;
+        focusCoins -= rwCost;
         updateGamificationUI();
         alertCustom("Reward Claimed! 🎁", `Your request for "${rw.title}" has been submitted for parental approval!`);
       }
@@ -11688,7 +12088,7 @@ const ZoptroApiClient = {
                       </span>
                     </div>
                     <div class="font-bold text-[#09293D] text-xs">${q.questTitle || 'Quest Submission'}</div>
-                    <div class="text-xs text-[#666D57]">Base: +${q.coins || 0} Coins, +${q.xp || 0} XP</div>
+                    <div class="text-xs text-[#666D57]">Base: +${q.points !== undefined ? q.points : (q.coins || 0)} Coins, +${q.xp || 0} XP</div>
                     <div class="text-xs text-[#666D57]">Submitted: ${q.submittedAt ? new Date(q.submittedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Today'}</div>
                   </div>
                   <span class="px-2 py-0.5 bg-[#F4F2EA] border border-[#666D57] text-[#666D57] font-bold text-xs rounded-none">
@@ -12148,7 +12548,7 @@ const ZoptroApiClient = {
     function renderParentAnalytics() {
       if (!currentUser || currentUser.role !== 'parent' || currentRole !== 'parent') return;
       if (typeof ZoptroApiClient === 'undefined') return;
-      ZoptroApiClient.getActivityLogs().then(function(res) {
+      ZoptroApiClient.getActivityLogs({ userId: currentUser.id, role: currentUser.role }).then(function(res) {
         if (!res || !res.logs) return;
         const logs = res.logs;
 
@@ -12189,7 +12589,7 @@ const ZoptroApiClient = {
       if (!tbody) return;
 
       if (typeof ZoptroApiClient !== 'undefined') {
-        ZoptroApiClient.getActivityLogs().then(function(res) {
+        ZoptroApiClient.getActivityLogs({ userId: currentUser.id, role: currentUser.role }).then(function(res) {
           if (!res || !res.logs || res.logs.length === 0) {
             tbody.innerHTML = `
               <tr>
@@ -12199,15 +12599,23 @@ const ZoptroApiClient = {
             return;
           }
 
-          tbody.innerHTML = res.logs.slice(0, 20).map(r => `
+          tbody.innerHTML = res.logs.slice(0, 20).map(r => {
+            const rawDate = r.date || r.timestamp;
+            const displayDate = rawDate ? String(rawDate).split('T')[0] : 'Recent';
+            const displayDetails = r.activity || r.details || r.action || '';
+            const displayType = r.type || r.category || 'System';
+            const ptsMatch = !r.pts && r.details ? String(r.details).match(/([+-]\d+)\s*(?:Coins|Pts|XP)?/i) : null;
+            const rawPts = r.pts || (ptsMatch ? ptsMatch[1] : '');
+            const displayPts = rawPts ? ((String(rawPts).startsWith('+') || String(rawPts).startsWith('-')) ? rawPts : '+' + rawPts) : '';
+            return `
             <tr class="hover:bg-[#F4F2EA] transition font-sans text-xs">
-              <td class="p-3 font-bold text-[#09293D]">${r.date || 'Recent'}</td>
-              <td class="p-3 text-[#1C5682] font-medium">${r.activity || r.details || ''}</td>
-              <td class="p-3 text-[#666D57] capitalize">${r.type || 'System'}</td>
-              <td class="p-3 text-[#F65800] font-bold">${r.pts ? (String(r.pts).startsWith('+') || String(r.pts).startsWith('-') ? r.pts : '+' + r.pts) : ''}</td>
+              <td class="p-3 font-bold text-[#09293D]">${displayDate}</td>
+              <td class="p-3 text-[#1C5682] font-medium">${displayDetails}</td>
+              <td class="p-3 text-[#666D57] capitalize">${displayType}</td>
+              <td class="p-3 text-[#F65800] font-bold">${displayPts}</td>
               <td class="p-3 text-[#666D57] font-semibold">${r.status || 'Logged'}</td>
-            </tr>
-          `).join('');
+            </tr>`;
+          }).join('');
         });
       }
     }
@@ -12307,29 +12715,6 @@ const ZoptroApiClient = {
         return;
       }
 
-      // Fast-path verification for default administrator credentials (9999) or logged-in parent
-      const lowerPin = pin.toLowerCase();
-      const isParentMatch = currentUser && (currentUser.pin === pin || (currentUser.role === 'parent' && currentUser.password === pin));
-      if (pin === '9999' || lowerPin === 'adminpass123' || lowerPin === 'admin123' || isParentMatch) {
-        closeAdminPinPrompt();
-        currentUser = {
-          id: 'u_adm_demo',
-          role: 'admin',
-          fullName: (currentUser && currentUser.fullName) ? (currentUser.fullName + ' (Admin)') : 'Super Admin',
-          email: (currentUser && currentUser.email) || 'admin@zoptro.local'
-        };
-        saveAuthSession(currentUser, 'tok_admin_' + Date.now());
-        updateAuthUI();
-        activateAdminRole();
-        // Asynchronously notify backend to ensure sheet record exists
-        ZoptroApiClient.verifyRolePin({
-          userId: 'u_adm_demo',
-          pin: '9999',
-          targetRole: 'admin'
-        }).catch(function(e) { console.warn('Admin sync notice:', e); });
-        return;
-      }
-
       const adminId = (currentUser && currentUser.role === 'admin') ? currentUser.id : 'u_adm_demo';
       ZoptroApiClient.verifyRolePin({
         userId: adminId,
@@ -12338,13 +12723,13 @@ const ZoptroApiClient = {
       }).then(function(res) {
         if (res && (res.verified || res.verifiedRole === 'admin')) {
           closeAdminPinPrompt();
-          currentUser = {
+          currentUser = (res && res.user) ? res.user : {
             id: 'u_adm_demo',
             role: 'admin',
             fullName: 'Super Admin',
             email: 'admin@zoptro.local'
           };
-          saveAuthSession(currentUser, 'tok_admin_' + Date.now());
+          saveAuthSession(currentUser, (res && res.token) || ('tok_admin_' + Date.now()));
           updateAuthUI();
           activateAdminRole();
         } else {
@@ -13793,8 +14178,11 @@ const ZoptroApiClient = {
     }
 
     function loadParentAnswerSheet(studentId) {
-      const parentUser = (typeof getActiveSessionUser === 'function') ? getActiveSessionUser() : { id: 'u_par_demo' };
-      const parentId = (parentUser && parentUser.id) ? parentUser.id : 'u_par_demo';
+      const sessionUser = (typeof getActiveSessionUser === 'function') ? getActiveSessionUser() : null;
+      const matchedChild = (linkedChildren || []).find(c => c.id === studentId);
+      const parentId = (sessionUser && (sessionUser.role === 'parent' || sessionUser.role === 'admin') && sessionUser.id)
+        ? sessionUser.id
+        : (sessionUser && sessionUser.linkedParentId ? sessionUser.linkedParentId : (matchedChild && matchedChild.linkedParentId ? matchedChild.linkedParentId : 'u_par_demo'));
 
       const cadetBadge = document.getElementById('answerSheetCadetBadge');
       if (cadetBadge) cadetBadge.innerText = 'Loading Answer Sheet...';
@@ -14429,10 +14817,10 @@ const ZoptroApiClient = {
         const category = document.getElementById('adminEqCategory').value.trim();
         const dilemma = document.getElementById('adminEqDilemma').value.trim();
         const opts = [
-          { text: document.getElementById('adminEqChoice0').value.trim() },
-          { text: document.getElementById('adminEqChoice1').value.trim() },
-          { text: document.getElementById('adminEqChoice2').value.trim() }
-        ];
+          document.getElementById('adminEqChoice0').value.trim(),
+          document.getElementById('adminEqChoice1').value.trim(),
+          document.getElementById('adminEqChoice2').value.trim()
+        ].filter(Boolean);
         const recommendedOpt = parseInt(document.getElementById('adminEqRecommendedChoice').value, 10) || 0;
         const reflection = document.getElementById('adminEqReflectionPrompt').value.trim();
 
@@ -15533,7 +15921,7 @@ const ZoptroApiClient = {
       });
       document.querySelectorAll('[id$="Error"],#authErrorMsg,#parentSwitchPinError').forEach(el=>el.setAttribute('role','alert'));
       document.getElementById('parentSwitchPin').setAttribute('aria-label','Parent PIN or password');
-      const closers = {customAlertModal:closeCustomAlert,spinModal:closeSpinModal,avatarModal:closeAvatarSelector,addTaskModal:closeAddTaskModal,authModal:closeAuthModal,parentPinModal:closeParentPinPrompt,addEditHabitModal:closeAddEditHabitModal,rejectPromptModal:closeRejectPromptModal,adminPinModal:closeAdminPinPrompt,adminModalStory:closeAdminStoryModal,adminModalEq:closeAdminEqModal,adminModalDailyGk:closeAdminDailyGkModal,adminModalQuiz:closeAdminQuizModal,adminModalQuest:closeAdminQuestModal,adminDeleteConfirmModal:closeAdminDeleteModal,'modal-family-onboarding':closeFamilyOnboardingModal};
+      const closers = {customAlertModal:closeCustomAlert,spinModal:closeSpinModal,avatarModal:closeAvatarSelector,addTaskModal:closeAddTaskModal,authModal:closeAuthModal,parentPinModal:closeParentPinPrompt,addEditHabitModal:closeAddEditHabitModal,rejectPromptModal:closeRejectPromptModal,adminPinModal:closeAdminPinPrompt,adminModalStory:closeAdminStoryModal,adminModalEq:closeAdminEqModal,adminModalDailyGk:closeAdminDailyGkModal,adminModalQuiz:closeAdminQuizModal,adminModalQuest:closeAdminQuestModal,adminDeleteConfirmModal:closeAdminDeleteModal,'modal-family-onboarding':closeFamilyOnboardingModal,'modal-parent-answersheet':closeParentAnswerSheetModal};
       const overlays=Array.from(document.querySelectorAll('body > .fixed[id]'));
       const stack=[];
       const previousFocus=new Map();
