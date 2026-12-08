@@ -2509,6 +2509,9 @@
           <button id="adminTabBtnAiGenerate" onclick="switchAdminTab('ai_generate')" class="px-3 py-1.5 text-xs font-bold rounded-none bg-transparent text-[#09293D] hover:bg-[#F4F2EA] transition flex items-center gap-1.5 whitespace-nowrap">
             <span>✨ AI Generator</span>
           </button>
+          <button id="adminTabBtnUsers" onclick="switchAdminTab('users')" class="px-3 py-1.5 text-xs font-bold rounded-none bg-transparent text-[#09293D] hover:bg-[#F4F2EA] transition flex items-center gap-1.5 whitespace-nowrap">
+            <span>👥 Users &amp; Access</span>
+          </button>
         </div>
 
         <!-- Filter & Search Bar -->
@@ -3009,6 +3012,117 @@
 
           </div>
 
+        </div>
+
+        <!-- Admin User Management Tab (Synced with Google Sheet `UserManagement`) -->
+        <div id="adminUsersContainer" class="hidden space-y-4 font-sans">
+          <!-- Toolbar -->
+          <div class="bg-white border border-[#DED9D3] rounded-none p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h3 class="font-display font-bold text-base text-[#09293D]">👥 User Management (Google Sheet Control)</h3>
+              <p class="text-xs text-[#666D57]">Manage User IDs, Login IDs, PIN/Passwords, and ACTIVE / INACTIVE status synced with the <span class="font-bold text-[#09293D]">UserManagement</span> sheet.</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="adminUsersStatusFilter" onchange="renderAdminUsersTable()" class="text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 bg-[#F4F2EA] text-[#09293D] font-bold">
+                <option value="all">All Statuses</option>
+                <option value="ACTIVE">ACTIVE Only</option>
+                <option value="INACTIVE">INACTIVE Only</option>
+              </select>
+              <button type="button" onclick="fetchAdminUsersList()" class="px-3 py-1.5 text-xs font-bold rounded-none border border-[#09293D] text-[#09293D] bg-white hover:bg-[#F4F2EA] transition cursor-pointer">
+                ↻ Refresh Sheet
+              </button>
+              <button type="button" onclick="clearAdminUserForm()" class="px-3 py-1.5 text-xs font-bold rounded-none bg-[#F65800] text-white hover:bg-[#d94d00] transition cursor-pointer">
+                + New User
+              </button>
+            </div>
+          </div>
+
+          <!-- Add / Edit User Card -->
+          <div class="bg-white border border-[#DED9D3] rounded-none p-4 space-y-3">
+            <div class="flex items-center justify-between border-b border-[#DED9D3] pb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-[#09293D]">Create or Update Account</span>
+              <span class="text-[11px] text-[#666D57]">Credentials are SHA-256 hashed automatically on save</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label for="adminUserEditId" class="block text-[11px] font-bold text-[#666D57] mb-1">User ID (Optional)</label>
+                <input id="adminUserEditId" type="text" placeholder="Auto-generated if blank" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div>
+                <label for="adminUserLoginId" class="block text-[11px] font-bold text-[#666D57] mb-1">Login ID / Username</label>
+                <input id="adminUserLoginId" type="text" placeholder="e.g. divyank or email" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div>
+                <label for="adminUserRole" class="block text-[11px] font-bold text-[#666D57] mb-1">Role</label>
+                <select id="adminUserRole" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-[#F4F2EA] font-bold">
+                  <option value="student">student</option>
+                  <option value="parent">parent</option>
+                  <option value="admin">admin</option>
+                </select>
+              </div>
+              <div>
+                <label for="adminUserStatus" class="block text-[11px] font-bold text-[#666D57] mb-1">Account Status</label>
+                <select id="adminUserStatus" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-[#F4F2EA] font-bold">
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
+                </select>
+              </div>
+              <div>
+                <label for="adminUserFullName" class="block text-[11px] font-bold text-[#666D57] mb-1">Full Name *</label>
+                <input id="adminUserFullName" type="text" placeholder="e.g. Cadet Aarav" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div>
+                <label for="adminUserEmail" class="block text-[11px] font-bold text-[#666D57] mb-1">Email</label>
+                <input id="adminUserEmail" type="email" placeholder="user@zoptro.local" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div>
+                <label for="adminUserPin" class="block text-[11px] font-bold text-[#666D57] mb-1">PIN (4+ digits)</label>
+                <input id="adminUserPin" type="password" placeholder="Leave blank to keep existing" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div>
+                <label for="adminUserPassword" class="block text-[11px] font-bold text-[#666D57] mb-1">Password (4+ chars)</label>
+                <input id="adminUserPassword" type="password" placeholder="Leave blank to keep existing" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div>
+                <label for="adminUserLinkedParent" class="block text-[11px] font-bold text-[#666D57] mb-1">Linked Parent ID</label>
+                <input id="adminUserLinkedParent" type="text" placeholder="e.g. u_par_demo" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div>
+                <label for="adminUserGrade" class="block text-[11px] font-bold text-[#666D57] mb-1">Grade / Class</label>
+                <input id="adminUserGrade" type="text" placeholder="e.g. Class 3" class="w-full text-xs border border-[#DED9D3] rounded-none px-2.5 py-1.5 text-[#09293D] bg-white" />
+              </div>
+              <div class="sm:col-span-2 flex items-end gap-2">
+                <button type="button" onclick="saveAdminUserAccount()" class="px-4 py-1.5 text-xs font-bold rounded-none bg-[#09293D] text-white hover:bg-[#103b57] transition cursor-pointer">
+                  Save to Sheet
+                </button>
+                <button type="button" onclick="clearAdminUserForm()" class="px-3 py-1.5 text-xs font-bold rounded-none border border-[#DED9D3] text-[#666D57] bg-white hover:bg-[#F4F2EA] transition cursor-pointer">
+                  Clear Form
+                </button>
+                <span id="adminUsersFormStatus" class="text-xs font-bold text-[#666D57] ml-2"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Users Directory Table -->
+          <div class="bg-white border border-[#DED9D3] rounded-none overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-[#09293D] text-white uppercase text-[11px] tracking-wider">
+                  <th class="py-2.5 px-3 font-bold">User ID / Login ID</th>
+                  <th class="py-2.5 px-3 font-bold">Name &amp; Email</th>
+                  <th class="py-2.5 px-3 font-bold">Role</th>
+                  <th class="py-2.5 px-3 font-bold">Credentials</th>
+                  <th class="py-2.5 px-3 font-bold">Status</th>
+                  <th class="py-2.5 px-3 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="adminUsersTableBody" class="divide-y divide-[#DED9D3] text-[#09293D]">
+                <tr>
+                  <td colspan="6" class="py-6 text-center text-[#666D57] font-bold">Open this tab to load users from UserManagement.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
       </div>
@@ -4251,6 +4365,7 @@ const BrowserMockBackend = {
     GEMINI_TOKEN_LOGS: 'zoptro_db_gemini_token_logs',
     CURRICULUM_CATALOG: 'zoptro_db_curriculum_catalog',
     SYLLABUS_CATALOG: 'zoptro_db_curriculum_catalog',
+    USER_MANAGEMENT: 'zoptro_db_user_management',
     SESSION: 'zoptro_session'
   },
 
@@ -4334,7 +4449,7 @@ const BrowserMockBackend = {
     return entry;
   },
 
-  _sanitizeUser: function(u) {
+  _sanitizeUser: function(u, mgmtRow) {
     if (!u) return null;
     let parsedPerms = {};
     if (u.parentalPermissions) {
@@ -4349,9 +4464,11 @@ const BrowserMockBackend = {
     }
     return {
       id: String(u.id),
+      loginId: String((mgmtRow && mgmtRow.loginId) || u.loginId || u.email || u.id),
       role: String(u.role),
       fullName: String(u.fullName),
       email: String(u.email || ''),
+      status: mgmtRow ? this._normalizeUserStatus(mgmtRow.status) : this._normalizeUserStatus(u.status || 'ACTIVE'),
       pairingCode: String(u.pairingCode || ''),
       linkedParentId: String(u.linkedParentId || ''),
       coins: Number(u.coins) || 0,
@@ -4364,6 +4481,194 @@ const BrowserMockBackend = {
       age: (u.age !== undefined && u.age !== null && u.age !== '') ? Number(u.age) : (String(u.role).toLowerCase() === 'student' ? 8 : null),
       parentalPermissions: parsedPerms
     };
+  },
+
+  _isSha256Hex: function(val) {
+    return /^[a-f0-9]{64}$/i.test(String(val || '').trim());
+  },
+
+  _normalizeUserStatus: function(rawStatus) {
+    return String(rawStatus || 'ACTIVE').trim().toUpperCase() === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
+  },
+
+  _isUserRowActive: function(userObjOrId, mgmtRow) {
+    if (mgmtRow) {
+      return this._normalizeUserStatus(mgmtRow.status) === 'ACTIVE';
+    }
+    const uid = (userObjOrId && typeof userObjOrId === 'object') ? String(userObjOrId.id || userObjOrId.userId || '') : String(userObjOrId || '');
+    if (!uid) return false;
+    const mgmtRows = this._getTable(this.KEYS.USER_MANAGEMENT);
+    const found = mgmtRows.find(m => String(m.userId) === uid);
+    if (found) return this._normalizeUserStatus(found.status) === 'ACTIVE';
+    return true;
+  },
+
+  _syncUserToManagement: function(u, overrides) {
+    if (!u || !u.id) return null;
+    const ov = overrides || {};
+    const uid = String(u.id);
+    const mgmtRows = this._getTable(this.KEYS.USER_MANAGEMENT);
+    const idx = mgmtRows.findIndex(m => String(m.userId) === uid);
+    const existing = idx !== -1 ? mgmtRows[idx] : null;
+    const now = new Date().toISOString();
+
+    let rawPin = ov.pin !== undefined ? String(ov.pin).trim() : (existing && existing.pin ? String(existing.pin).trim() : String(u.pinHash || ''));
+    if (rawPin && !this._isSha256Hex(rawPin)) rawPin = _zoptroHashSecret(rawPin);
+    let rawPass = ov.password !== undefined ? String(ov.password).trim() : (existing && existing.password ? String(existing.password).trim() : String(u.passwordHash || ''));
+    if (rawPass && !this._isSha256Hex(rawPass)) rawPass = _zoptroHashSecret(rawPass);
+
+    const record = {
+      userId: uid,
+      role: String(ov.role || u.role || (existing && existing.role) || 'student').toLowerCase(),
+      fullName: String(ov.fullName !== undefined ? ov.fullName : (u.fullName || (existing && existing.fullName) || '')),
+      email: String(ov.email !== undefined ? ov.email : (u.email !== undefined ? u.email : (existing && existing.email) || '')).toLowerCase(),
+      loginId: String(ov.loginId || (existing && existing.loginId) || u.loginId || u.email || uid).trim(),
+      pin: rawPin,
+      password: rawPass,
+      status: this._normalizeUserStatus(ov.status !== undefined ? ov.status : (existing ? existing.status : 'ACTIVE')),
+      linkedParentId: String(ov.linkedParentId !== undefined ? ov.linkedParentId : (u.linkedParentId || (existing && existing.linkedParentId) || '')),
+      pairingCode: String(ov.pairingCode !== undefined ? ov.pairingCode : (u.pairingCode || (existing && existing.pairingCode) || '')),
+      gradeClass: String(ov.gradeClass !== undefined ? ov.gradeClass : (u.gradeClass || (existing && existing.gradeClass) || '')),
+      age: (ov.age !== undefined ? ov.age : (u.age !== undefined && u.age !== null && u.age !== '' ? u.age : (existing && existing.age ? existing.age : ''))),
+      updatedAt: now
+    };
+
+    if (idx !== -1) {
+      mgmtRows[idx] = record;
+    } else {
+      mgmtRows.push(record);
+    }
+    this._setTable(this.KEYS.USER_MANAGEMENT, mgmtRows);
+    return record;
+  },
+
+  _syncUserManagementFromTable: function() {
+    const users = this._getTable(this.KEYS.USERS);
+    const mgmtRows = this._getTable(this.KEYS.USER_MANAGEMENT);
+    let usersDirty = false;
+    let mgmtDirty = false;
+    const usersById = {};
+    users.forEach(u => { usersById[String(u.id)] = u; });
+    const mgmtByUserId = {};
+    const now = new Date().toISOString();
+
+    for (let i = 0; i < mgmtRows.length; i++) {
+      const m = mgmtRows[i];
+      let uid = String(m.userId || '').trim();
+      const loginIdVal = String(m.loginId || '').trim();
+      if (!uid && !loginIdVal) continue;
+      if (!uid) {
+        uid = loginIdVal;
+        m.userId = uid;
+        mgmtDirty = true;
+      }
+
+      const normStatus = this._normalizeUserStatus(m.status);
+      if (String(m.status || '').trim().toUpperCase() !== normStatus) {
+        m.status = normStatus;
+        mgmtDirty = true;
+      }
+
+      let pinVal = m.pin !== undefined && m.pin !== null ? String(m.pin).trim() : '';
+      if (pinVal && !this._isSha256Hex(pinVal)) {
+        pinVal = _zoptroHashSecret(pinVal);
+        m.pin = pinVal;
+        mgmtDirty = true;
+      }
+      let passVal = m.password !== undefined && m.password !== null ? String(m.password).trim() : '';
+      if (passVal && !this._isSha256Hex(passVal)) {
+        passVal = _zoptroHashSecret(passVal);
+        m.password = passVal;
+        mgmtDirty = true;
+      }
+
+      const existingUser = usersById[uid];
+      if (existingUser) {
+        const nextRole = m.role ? String(m.role).trim().toLowerCase() : existingUser.role;
+        const nextName = m.fullName ? String(m.fullName).trim() : existingUser.fullName;
+        const nextEmail = m.email !== undefined && String(m.email).trim() !== '' ? String(m.email).trim().toLowerCase() : existingUser.email;
+        const nextLinkedParent = m.linkedParentId !== undefined && String(m.linkedParentId).trim() !== '' ? String(m.linkedParentId).trim() : existingUser.linkedParentId;
+        const nextPairing = m.pairingCode !== undefined && String(m.pairingCode).trim() !== '' ? String(m.pairingCode).trim().toUpperCase() : existingUser.pairingCode;
+        const nextGrade = m.gradeClass !== undefined && String(m.gradeClass).trim() !== '' ? String(m.gradeClass).trim() : existingUser.gradeClass;
+        const nextAge = m.age !== undefined && m.age !== '' && m.age !== null ? Number(m.age) : existingUser.age;
+
+        if (nextRole !== existingUser.role) { existingUser.role = nextRole; usersDirty = true; }
+        if (nextName !== existingUser.fullName) { existingUser.fullName = nextName; usersDirty = true; }
+        if (nextEmail !== existingUser.email) { existingUser.email = nextEmail; usersDirty = true; }
+        if (pinVal && pinVal !== String(existingUser.pinHash || '')) { existingUser.pinHash = pinVal; usersDirty = true; }
+        if (passVal && passVal !== String(existingUser.passwordHash || '')) { existingUser.passwordHash = passVal; usersDirty = true; }
+        if (nextLinkedParent !== existingUser.linkedParentId) { existingUser.linkedParentId = nextLinkedParent; usersDirty = true; }
+        if (nextPairing !== existingUser.pairingCode) { existingUser.pairingCode = nextPairing; usersDirty = true; }
+        if (nextGrade !== existingUser.gradeClass) { existingUser.gradeClass = nextGrade; usersDirty = true; }
+        if (nextAge !== existingUser.age) { existingUser.age = nextAge; usersDirty = true; }
+      } else {
+        const roleLower = String(m.role || 'student').trim().toLowerCase();
+        const isStu = roleLower === 'student';
+        const created = {
+          id: uid,
+          role: roleLower,
+          fullName: String(m.fullName || m.loginId || uid).trim(),
+          email: String(m.email || '').trim().toLowerCase(),
+          pinHash: pinVal,
+          passwordHash: passVal,
+          pairingCode: String(m.pairingCode || '').trim().toUpperCase(),
+          linkedParentId: String(m.linkedParentId || '').trim(),
+          coins: isStu ? 340 : 0,
+          xp: isStu ? 680 : 0,
+          level: isStu ? 3 : 1,
+          streak: isStu ? 5 : 0,
+          createdAt: now,
+          lastLoginAt: now,
+          gradeClass: String(m.gradeClass || (isStu ? 'Class 3' : '')),
+          age: (m.age !== undefined && m.age !== '' && m.age !== null) ? Number(m.age) : (isStu ? 8 : null),
+          parentalPermissions: isStu ? { allowRewardRedemption: true, allowCustomHabits: true } : {}
+        };
+        users.push(created);
+        usersById[uid] = created;
+        usersDirty = true;
+      }
+
+      if (!pinVal && usersById[uid] && usersById[uid].pinHash) {
+        m.pin = usersById[uid].pinHash;
+        mgmtDirty = true;
+      }
+      if (!passVal && usersById[uid] && usersById[uid].passwordHash) {
+        m.password = usersById[uid].passwordHash;
+        mgmtDirty = true;
+      }
+
+      mgmtByUserId[uid] = m;
+    }
+
+    for (let j = 0; j < users.length; j++) {
+      const u = users[j];
+      const uid = String(u.id);
+      if (!mgmtByUserId[uid]) {
+        const syncedRow = {
+          userId: uid,
+          role: String(u.role || 'student').toLowerCase(),
+          fullName: String(u.fullName || ''),
+          email: String(u.email || '').toLowerCase(),
+          loginId: String(u.loginId || u.email || uid),
+          pin: String(u.pinHash || ''),
+          password: String(u.passwordHash || ''),
+          status: 'ACTIVE',
+          linkedParentId: String(u.linkedParentId || ''),
+          pairingCode: String(u.pairingCode || ''),
+          gradeClass: String(u.gradeClass || ''),
+          age: (u.age !== undefined && u.age !== null) ? u.age : '',
+          updatedAt: now
+        };
+        mgmtRows.push(syncedRow);
+        mgmtByUserId[uid] = syncedRow;
+        mgmtDirty = true;
+      }
+    }
+
+    if (usersDirty) this._setTable(this.KEYS.USERS, users);
+    if (mgmtDirty) this._setTable(this.KEYS.USER_MANAGEMENT, mgmtRows);
+
+    return { users: users, mgmtRows: mgmtRows, mgmtByUserId: mgmtByUserId };
   },
 
   _normalizeGrade: function(rawGrade) {
@@ -4476,10 +4781,11 @@ const BrowserMockBackend = {
   },
 
   _ensureAdminSeed: function() {
-    const users = this._getTable(this.KEYS.USERS);
+    const syncState = this._syncUserManagementFromTable();
+    const users = syncState.users;
     const now = new Date().toISOString();
     if (!users.some(u => String(u.id) === 'u_adm_demo' || String(u.role).toLowerCase() === 'admin')) {
-      users.push({
+      const admUser = {
         id: 'u_adm_demo',
         role: 'admin',
         fullName: 'Super Admin',
@@ -4497,8 +4803,10 @@ const BrowserMockBackend = {
         gradeClass: '',
         age: null,
         parentalPermissions: {}
-      });
+      };
+      users.push(admUser);
       this._setTable(this.KEYS.USERS, users);
+      this._syncUserToManagement(admUser, { loginId: 'u_adm_demo', status: 'ACTIVE' });
     }
   },
 
@@ -4507,14 +4815,19 @@ const BrowserMockBackend = {
     if (!adminUserId) {
       return { success: false, error: "UNAUTHORIZED: Admin privileges required.", code: 403 };
     }
-    const users = this._getTable(this.KEYS.USERS);
+    const syncState = this._syncUserManagementFromTable();
+    const users = syncState.users;
     const admin = users.find(u => String(u.id) === String(adminUserId) && String(u.role).toLowerCase() === "admin");
     if (!admin) {
       return { success: false, error: "UNAUTHORIZED: Admin privileges required.", code: 403 };
     }
+    const mgmtRow = syncState.mgmtByUserId[String(admin.id)];
+    if (!this._isUserRowActive(admin, mgmtRow)) {
+      return { success: false, error: "ACCOUNT_INACTIVE: Admin account is currently inactive.", code: 403 };
+    }
     return {
       success: true,
-      user: this._sanitizeUser(admin),
+      user: this._sanitizeUser(admin, mgmtRow),
       id: admin.id,
       role: admin.role,
       fullName: admin.fullName,
@@ -4530,10 +4843,15 @@ const BrowserMockBackend = {
   _assertParent: function(parentUserId) {
     const rawId = String(parentUserId || '');
     const targetId = (rawId === 'u_parent_demo') ? 'u_par_demo' : rawId;
-    const users = this._getTable(this.KEYS.USERS);
+    const syncState = this._syncUserManagementFromTable();
+    const users = syncState.users;
     const parent = users.find(u => (String(u.id) === targetId || String(u.id) === rawId) && String(u.role).toLowerCase() === 'parent');
     if (!parent) {
       throw new Error("UNAUTHORIZED: Parent governance required.");
+    }
+    const mgmtRow = syncState.mgmtByUserId[String(parent.id)];
+    if (!this._isUserRowActive(parent, mgmtRow)) {
+      throw new Error("ACCOUNT_INACTIVE: Parent account is currently inactive.");
     }
     return parent;
   },
@@ -4560,7 +4878,7 @@ const BrowserMockBackend = {
     const users = this._getTable(this.KEYS.USERS);
     const now = new Date().toISOString();
     if (!users.some(u => String(u.id) === 'u_stu_priya')) {
-      users.push({
+      const priyaUser = {
         id: 'u_stu_priya',
         role: 'student',
         fullName: 'Cadet Priya',
@@ -4578,8 +4896,10 @@ const BrowserMockBackend = {
         gradeClass: 'Class 5',
         age: 10,
         parentalPermissions: { screenTimeLimitMins: 60, allowRewardRedemptions: true }
-      });
+      };
+      users.push(priyaUser);
       this._setTable(this.KEYS.USERS, users);
+      this._syncUserToManagement(priyaUser, { loginId: 'u_stu_priya', status: 'ACTIVE' });
     }
     const submissions = this._getTable(this.KEYS.SUBMISSIONS);
     if (!submissions.some(s => String(s.studentId) === 'u_stu_priya')) {
@@ -4632,7 +4952,8 @@ const BrowserMockBackend = {
       this.KEYS.STUDENT_QUESTION_RESPONSES,
       this.KEYS.STUDENT_GROWTH_PROFILES,
       this.KEYS.GEMINI_TOKEN_LOGS,
-      this.KEYS.CURRICULUM_CATALOG
+      this.KEYS.CURRICULUM_CATALOG,
+      this.KEYS.USER_MANAGEMENT
     ];
 
     for (let i = 0; i < secondaryKeys.length; i++) {
@@ -4899,6 +5220,38 @@ const BrowserMockBackend = {
     this._setTable(this.KEYS.STUDENT_GROWTH_PROFILES, []);
     this._setTable(this.KEYS.GEMINI_TOKEN_LOGS, []);
     this._setTable(this.KEYS.CURRICULUM_CATALOG, []);
+    this._setTable(this.KEYS.USER_MANAGEMENT, [
+      {
+        userId: 'u_par_demo',
+        role: 'parent',
+        fullName: 'Colonel Rajesh',
+        email: 'rajesh@zoptro.local',
+        loginId: 'rajesh@zoptro.local',
+        pin: _zoptroHashSecret('1234'),
+        password: _zoptroHashSecret('password123'),
+        status: 'ACTIVE',
+        linkedParentId: '',
+        pairingCode: 'ZOP360',
+        gradeClass: '',
+        age: '',
+        updatedAt: now
+      },
+      {
+        userId: 'u_stu_demo',
+        role: 'student',
+        fullName: 'Commander Divyank',
+        email: '',
+        loginId: 'u_stu_demo',
+        pin: _zoptroHashSecret('1234'),
+        password: '',
+        status: 'ACTIVE',
+        linkedParentId: 'u_par_demo',
+        pairingCode: 'ZOP360',
+        gradeClass: 'Class 3',
+        age: 8,
+        updatedAt: now
+      }
+    ]);
 
     this._ensureContentSeeds();
 
@@ -4958,11 +5311,12 @@ const BrowserMockBackend = {
 
     users.push(newUser);
     this._setTable(this.KEYS.USERS, users);
+    const mgmtRow = this._syncUserToManagement(newUser, { loginId: email || parentId, status: 'ACTIVE' });
     this._log(parentId, 'PARENT_SIGNUP', 'Parent registered: ' + fullName, 'auth', 'VERIFIED');
 
     return {
       success: true,
-      user: this._sanitizeUser(newUser),
+      user: this._sanitizeUser(newUser, mgmtRow),
       pairingCode: pairingCode,
       token: 'tok_' + parentId + '_' + Date.now()
     };
@@ -5014,11 +5368,12 @@ const BrowserMockBackend = {
 
     users.push(newUser);
     this._setTable(this.KEYS.USERS, users);
+    const mgmtRow = this._syncUserToManagement(newUser, { loginId: studentId, status: 'ACTIVE' });
     this._log(studentId, 'STUDENT_SIGNUP', 'Student linked to parent ' + parent.fullName, 'auth', 'VERIFIED');
 
     return {
       success: true,
-      user: this._sanitizeUser(newUser),
+      user: this._sanitizeUser(newUser, mgmtRow),
       parentName: parent.fullName,
       token: 'tok_' + studentId + '_' + Date.now()
     };
@@ -5045,18 +5400,27 @@ const BrowserMockBackend = {
       return { success: false, error: 'MISSING_CREDENTIALS' };
     }
 
-    const users = this._getTable(this.KEYS.USERS);
+    const syncState = this._syncUserManagementFromTable();
+    const users = syncState.users;
+    const mgmtByUserId = syncState.mgmtByUserId;
     const secretHash = _zoptroHashSecret(pinOrPassword);
 
     const match = users.find(u => {
+      const mgmt = mgmtByUserId[String(u.id)];
       const mEmail = Boolean(u.email) && String(u.email).trim().toLowerCase() === identLower;
       const mName = Boolean(u.fullName) && String(u.fullName).trim().toLowerCase() === identLower;
       const mId = String(u.id) === identifier;
+      const mLoginId = Boolean(mgmt && mgmt.loginId) && String(mgmt.loginId).trim().toLowerCase() === identLower;
       const roleMatches = !role || String(u.role).toLowerCase() === role;
-      return (mEmail || mName || mId) && roleMatches;
+      return (mEmail || mName || mId || mLoginId) && roleMatches;
     });
 
     if (!match) return { success: false, error: 'USER_NOT_FOUND' };
+
+    const matchMgmt = mgmtByUserId[String(match.id)];
+    if (!this._isUserRowActive(match, matchMgmt)) {
+      return { success: false, error: 'ACCOUNT_INACTIVE: This account is currently inactive in the Google Sheet.', code: 403 };
+    }
 
     if (!secretHash) {
       return { success: false, error: 'INVALID_CREDENTIALS' };
@@ -5067,9 +5431,13 @@ const BrowserMockBackend = {
       validCred = (secretHash === _zoptroHashSecret('4321'));
     }
     if (!validCred && String(match.id) === 'u_adm_demo') {
-      validCred = (secretHash === _zoptroHashSecret('9999')) ||
-                  (secretHash === _zoptroHashSecret('adminPass123')) ||
-                  (secretHash === _zoptroHashSecret('admin123'));
+      const adminStillDefault = String(match.pinHash) === _zoptroHashSecret('9999') &&
+                                String(match.passwordHash) === _zoptroHashSecret('adminPass123');
+      if (adminStillDefault) {
+        validCred = (secretHash === _zoptroHashSecret('9999')) ||
+                    (secretHash === _zoptroHashSecret('adminPass123')) ||
+                    (secretHash === _zoptroHashSecret('admin123'));
+      }
     }
 
     if (!validCred) {
@@ -5082,7 +5450,7 @@ const BrowserMockBackend = {
 
     return {
       success: true,
-      user: this._sanitizeUser(match),
+      user: this._sanitizeUser(match, matchMgmt),
       token: 'tok_' + match.id + '_' + Date.now()
     };
   },
@@ -5100,11 +5468,20 @@ const BrowserMockBackend = {
       return { success: false, verified: false, error: 'MISSING_VERIFICATION_FIELDS' };
     }
 
-    const users = this._getTable(this.KEYS.USERS);
+    const syncState = this._syncUserManagementFromTable();
+    const users = syncState.users;
+    const mgmtByUserId = syncState.mgmtByUserId;
     let user = users.find(u => String(u.id) === userId);
     if (!user) {
       return { success: false, verified: false, error: 'USER_NOT_FOUND' };
     }
+
+    const callerMgmt = mgmtByUserId[String(user.id)];
+    if (!this._isUserRowActive(user, callerMgmt)) {
+      return { success: false, verified: false, error: 'ACCOUNT_INACTIVE: Account is currently inactive.' };
+    }
+
+    const inputHash = _zoptroHashSecret(pin);
 
     if (targetRole === 'parent' && String(user.role).toLowerCase() !== 'parent') {
       const parent = users.find(u => String(u.id) === String(user.linkedParentId));
@@ -5115,13 +5492,21 @@ const BrowserMockBackend = {
       return { success: false, verified: false, error: 'TARGET_ROLE_MISMATCH' };
     }
 
-    const inputHash = _zoptroHashSecret(pin);
+    const targetMgmt = mgmtByUserId[String(user.id)];
+    if (!this._isUserRowActive(user, targetMgmt)) {
+      return { success: false, verified: false, error: 'ACCOUNT_INACTIVE: Target account is currently inactive.' };
+    }
+
     let valid = (String(user.pinHash) === inputHash) || (String(user.passwordHash) === inputHash);
     if (!valid && user.id === 'u_stu_demo' && String(user.pinHash) === _zoptroHashSecret('1234')) {
       valid = (inputHash === _zoptroHashSecret('4321'));
     }
     if (!valid && user.id === 'u_adm_demo') {
-      valid = (inputHash === _zoptroHashSecret('9999')) || (inputHash === _zoptroHashSecret('adminPass123'));
+      const admDefault = String(user.pinHash) === _zoptroHashSecret('9999') &&
+                         String(user.passwordHash) === _zoptroHashSecret('adminPass123');
+      if (admDefault) {
+        valid = (inputHash === _zoptroHashSecret('9999')) || (inputHash === _zoptroHashSecret('adminPass123'));
+      }
     }
 
     if (!valid) {
@@ -5130,6 +5515,144 @@ const BrowserMockBackend = {
 
     this._log(user.id, 'ROLE_SWITCH_VERIFIED', 'Role PIN challenge passed', 'auth', 'VERIFIED');
     return { success: true, verified: true, verifiedRole: user.role, userId: user.id };
+  },
+
+  getUserManagementList: function(payload) {
+    const adminUserId = payload && payload.adminUserId ? String(payload.adminUserId) : '';
+    const auth = this.assertAdmin(adminUserId);
+    if (!auth.success) return auth;
+
+    const syncState = this._syncUserManagementFromTable();
+    const mgmtRows = syncState.mgmtRows;
+    const users = syncState.users;
+
+    const items = mgmtRows.map(m => {
+      const u = users.find(row => String(row.id) === String(m.userId)) || {};
+      return {
+        userId: String(m.userId || ''),
+        loginId: String(m.loginId || m.userId || ''),
+        role: String(m.role || u.role || 'student').toLowerCase(),
+        fullName: String(m.fullName || u.fullName || ''),
+        email: String(m.email || u.email || ''),
+        status: this._normalizeUserStatus(m.status),
+        linkedParentId: String(m.linkedParentId || u.linkedParentId || ''),
+        pairingCode: String(m.pairingCode || u.pairingCode || ''),
+        gradeClass: String(m.gradeClass || u.gradeClass || ''),
+        age: m.age !== '' && m.age !== undefined ? Number(m.age) : (u.age || ''),
+        hasPin: Boolean(m.pin || u.pinHash),
+        hasPassword: Boolean(m.password || u.passwordHash),
+        updatedAt: String(m.updatedAt || u.lastLoginAt || '')
+      };
+    });
+
+    return { success: true, users: items, count: items.length };
+  },
+
+  saveUserAccount: function(payload) {
+    const adminUserId = payload && payload.adminUserId ? String(payload.adminUserId) : '';
+    const auth = this.assertAdmin(adminUserId);
+    if (!auth.success) return auth;
+
+    const data = payload && (payload.userData || payload.account || payload) ? (payload.userData || payload.account || payload) : {};
+    const fullName = data.fullName ? String(data.fullName).trim() : '';
+    const role = data.role ? String(data.role).trim().toLowerCase() : 'student';
+    const email = data.email !== undefined ? String(data.email).trim().toLowerCase() : '';
+    const rawUserId = data.userId || data.id ? String(data.userId || data.id).trim() : '';
+    const loginId = data.loginId ? String(data.loginId).trim() : '';
+    const pin = data.pin ? String(data.pin).trim() : '';
+    const password = data.password ? String(data.password).trim() : '';
+    const status = this._normalizeUserStatus(data.status);
+
+    if (!fullName) return { success: false, error: 'MISSING_FULL_NAME' };
+    if (['student', 'parent', 'admin'].indexOf(role) === -1) return { success: false, error: 'INVALID_ROLE' };
+    if (pin && pin.length < 4) return { success: false, error: 'INVALID_PIN: PIN must be at least 4 characters.' };
+    if (password && password.length < 4) return { success: false, error: 'INVALID_PASSWORD: Password must be at least 4 characters.' };
+
+    const syncState = this._syncUserManagementFromTable();
+    const users = syncState.users;
+    const targetId = rawUserId || ('u_' + role.substring(0, 3) + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
+    const now = new Date().toISOString();
+    const existingIndex = users.findIndex(u => String(u.id) === targetId);
+    const existing = existingIndex !== -1 ? users[existingIndex] : null;
+
+    if (!existing && !pin && !password) {
+      return { success: false, error: 'MISSING_CREDENTIALS: New users require a PIN or password.' };
+    }
+
+    const pinHashVal = pin ? _zoptroHashSecret(pin) : (existing ? String(existing.pinHash || '') : '');
+    const passHashVal = password ? _zoptroHashSecret(password) : (existing ? String(existing.passwordHash || '') : '');
+    const gradeVal = role === 'student' ? (this._normalizeGrade(String(data.gradeClass || data.grade || (existing && existing.gradeClass) || 'Class 3')) || 'Class 3') : String(data.gradeClass || '');
+    const ageVal = role === 'student' && data.age ? Number(data.age) : (existing && existing.age ? existing.age : (role === 'student' ? 8 : ''));
+    const pairingVal = data.pairingCode !== undefined ? String(data.pairingCode).trim().toUpperCase() : (existing ? String(existing.pairingCode || '') : (role === 'parent' ? _zoptroGenPairingCode() : ''));
+    const parentLinkVal = data.linkedParentId !== undefined ? String(data.linkedParentId).trim() : (existing ? String(existing.linkedParentId || '') : '');
+
+    if (existing) {
+      existing.role = role;
+      existing.fullName = fullName;
+      existing.email = email || String(existing.email || '');
+      existing.pinHash = pinHashVal;
+      existing.passwordHash = passHashVal;
+      existing.pairingCode = pairingVal;
+      existing.linkedParentId = parentLinkVal;
+      existing.gradeClass = gradeVal;
+      existing.age = ageVal;
+      users[existingIndex] = existing;
+      this._setTable(this.KEYS.USERS, users);
+      const mgmtRow = this._syncUserToManagement(existing, { loginId: loginId || targetId, status: status, pin: pinHashVal, password: passHashVal });
+      this._log(adminUserId, 'USER_MANAGEMENT_UPDATE', 'Updated user ' + targetId + ' (' + status + ')', 'admin', 'VERIFIED');
+      return { success: true, user: this._sanitizeUser(existing, mgmtRow) };
+    } else {
+      const isStu = role === 'student';
+      const createdObj = {
+        id: targetId,
+        role: role,
+        fullName: fullName,
+        email: email,
+        pinHash: pinHashVal,
+        passwordHash: passHashVal,
+        pairingCode: pairingVal,
+        linkedParentId: parentLinkVal,
+        coins: isStu ? 340 : 0,
+        xp: isStu ? 680 : 0,
+        level: isStu ? 3 : 1,
+        streak: isStu ? 5 : 0,
+        createdAt: now,
+        lastLoginAt: now,
+        gradeClass: gradeVal,
+        age: ageVal,
+        parentalPermissions: isStu ? { allowRewardRedemption: true, allowCustomHabits: true } : {}
+      };
+      users.push(createdObj);
+      this._setTable(this.KEYS.USERS, users);
+      const mgmtRow = this._syncUserToManagement(createdObj, { loginId: loginId || targetId, status: status, pin: pinHashVal, password: passHashVal });
+      this._log(adminUserId, 'USER_MANAGEMENT_CREATE', 'Created user ' + targetId + ' (' + role + ')', 'admin', 'VERIFIED');
+      return { success: true, user: this._sanitizeUser(createdObj, mgmtRow) };
+    }
+  },
+
+  toggleUserActiveStatus: function(payload) {
+    const adminUserId = payload && payload.adminUserId ? String(payload.adminUserId) : '';
+    const auth = this.assertAdmin(adminUserId);
+    if (!auth.success) return auth;
+
+    const userId = payload && (payload.userId || payload.id) ? String(payload.userId || payload.id).trim() : '';
+    if (!userId) return { success: false, error: 'MISSING_USER_ID' };
+
+    const syncState = this._syncUserManagementFromTable();
+    const targetUser = syncState.users.find(u => String(u.id) === userId);
+    if (!targetUser) return { success: false, error: 'USER_NOT_FOUND' };
+
+    const existingMgmt = syncState.mgmtByUserId[userId];
+    const currentStatus = existingMgmt ? this._normalizeUserStatus(existingMgmt.status) : 'ACTIVE';
+    const nextStatus = payload && payload.status ? this._normalizeUserStatus(payload.status) : (currentStatus === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE');
+
+    if (userId === adminUserId && nextStatus === 'INACTIVE') {
+      return { success: false, error: 'CANNOT_DEACTIVATE_SELF' };
+    }
+
+    this._syncUserToManagement(targetUser, { status: nextStatus });
+    this._log(adminUserId, 'USER_STATUS_CHANGE', 'Set user ' + userId + ' status to ' + nextStatus, 'admin', 'VERIFIED');
+    return { success: true, userId: userId, status: nextStatus };
   },
 
   getHabitsAndQuests: function(payload) {
@@ -5724,6 +6247,7 @@ const BrowserMockBackend = {
     if (newPin) student.pinHash = _zoptroHashSecret(newPin);
     if (newPassword) student.passwordHash = _zoptroHashSecret(newPassword);
     this._setTable(this.KEYS.USERS, users);
+    this._syncUserToManagement(student, { pin: student.pinHash, password: student.passwordHash });
     this._log(parentUserId, 'SECURITY_UPDATE', 'Updated credentials for student ' + student.fullName, 'security', 'VERIFIED');
 
     return { success: true, message: 'Student security updated successfully.' };
@@ -6736,6 +7260,10 @@ const BrowserMockBackend = {
     }
 
     this._setTable(this.KEYS.USERS, users);
+    this._syncUserToManagement(parentUser, { loginId: parentUser.email || parentId, status: 'ACTIVE' });
+    provisionedChildren.forEach(c => {
+      this._syncUserToManagement(c, { loginId: c.id, status: 'ACTIVE' });
+    });
     this._setTable(this.KEYS.STUDENT_GROWTH_PROFILES, growthProfiles);
 
     // Starter habits
@@ -6832,9 +7360,10 @@ const BrowserMockBackend = {
 
     users[studentIndex] = targetUser;
     this._setTable(this.KEYS.USERS, users);
+    const updatedMgmt = this._syncUserToManagement(targetUser);
     this._log(parentUserId, "CHILD_GOVERNANCE_UPDATE", "Updated governance settings for student " + targetUser.fullName, "governance", "VERIFIED");
 
-    const safeStudent = this._sanitizeUser(targetUser);
+    const safeStudent = this._sanitizeUser(targetUser, updatedMgmt);
 
     return {
       success: true,
@@ -8196,6 +8725,9 @@ const ZoptroApiClient = {
   getStudentAnswerSheet: function(payload) { return this.call('getStudentAnswerSheet', payload); },
   getNextPersonalizedCurriculum: function(payload) { return this.call('getNextPersonalizedCurriculum', payload); },
   bulkUploadContentBatch: function(payload) { return this.call('bulkUploadContentBatch', payload); },
+  getUserManagementList: function(payload) { return this.call('getUserManagementList', payload); },
+  saveUserAccount: function(payload) { return this.call('saveUserAccount', payload); },
+  toggleUserActiveStatus: function(payload) { return this.call('toggleUserActiveStatus', payload); },
 
   // Milestone 1 CBSE/NCERT Curriculum Catalog APIs
   getCurriculumCatalog: function(gradeOrPayload, optionalSubject) {
@@ -13262,7 +13794,7 @@ const ZoptroApiClient = {
         userBadge.innerText = (currentUser.fullName || 'Super Admin') + ' (' + currentUser.id + ')';
       }
 
-      const tabs = ['stories', 'eq_scenarios', 'daily_knowledge', 'curriculum_quizzes', 'habits_quests', 'bulk_upload', 'ai_generate'];
+      const tabs = ['stories', 'eq_scenarios', 'daily_knowledge', 'curriculum_quizzes', 'habits_quests', 'bulk_upload', 'ai_generate', 'users'];
       tabs.forEach(function(tab) {
         const idMap = {
           stories: 'adminTabBtnStories',
@@ -13271,7 +13803,8 @@ const ZoptroApiClient = {
           curriculum_quizzes: 'adminTabBtnQuizzes',
           habits_quests: 'adminTabBtnQuests',
           bulk_upload: 'adminTabBtnBulk',
-          ai_generate: 'adminTabBtnAiGenerate'
+          ai_generate: 'adminTabBtnAiGenerate',
+          users: 'adminTabBtnUsers'
         };
         const btn = document.getElementById(idMap[tab]);
         if (btn) {
@@ -13285,6 +13818,7 @@ const ZoptroApiClient = {
 
       const aiContainer = document.getElementById('adminAiGenerateContainer');
       const bulkContainer = document.getElementById('adminBulkUploadContainer');
+      const usersContainer = document.getElementById('adminUsersContainer');
       const table = document.getElementById('adminContentTable');
       const empty = document.getElementById('adminEmptyState');
       const spinner = document.getElementById('adminLoadingSpinner');
@@ -13294,6 +13828,7 @@ const ZoptroApiClient = {
       if (currentAdminTab === 'ai_generate') {
         if (aiContainer) aiContainer.classList.remove('hidden');
         if (bulkContainer) bulkContainer.classList.add('hidden');
+        if (usersContainer) usersContainer.classList.add('hidden');
         if (table) table.classList.add('hidden');
         if (empty) empty.classList.add('hidden');
         if (spinner) spinner.classList.add('hidden');
@@ -13302,13 +13837,24 @@ const ZoptroApiClient = {
       } else if (currentAdminTab === 'bulk_upload') {
         if (aiContainer) aiContainer.classList.add('hidden');
         if (bulkContainer) bulkContainer.classList.remove('hidden');
+        if (usersContainer) usersContainer.classList.add('hidden');
         if (table) table.classList.add('hidden');
         if (empty) empty.classList.add('hidden');
         if (spinner) spinner.classList.add('hidden');
         if (searchBox) searchBox.classList.add('hidden');
+      } else if (currentAdminTab === 'users') {
+        if (aiContainer) aiContainer.classList.add('hidden');
+        if (bulkContainer) bulkContainer.classList.add('hidden');
+        if (usersContainer) usersContainer.classList.remove('hidden');
+        if (table) table.classList.add('hidden');
+        if (empty) empty.classList.add('hidden');
+        if (spinner) spinner.classList.add('hidden');
+        if (searchBox) searchBox.classList.add('hidden');
+        fetchAdminUsersList();
       } else {
         if (aiContainer) aiContainer.classList.add('hidden');
         if (bulkContainer) bulkContainer.classList.add('hidden');
+        if (usersContainer) usersContainer.classList.add('hidden');
         if (searchBox) searchBox.classList.remove('hidden');
         fetchAdminContentList();
       }
@@ -13317,7 +13863,7 @@ const ZoptroApiClient = {
     function switchAdminTab(tab) {
       playSound('coin');
       currentAdminTab = tab;
-      const tabs = ['stories', 'eq_scenarios', 'daily_knowledge', 'curriculum_quizzes', 'habits_quests', 'bulk_upload', 'ai_generate'];
+      const tabs = ['stories', 'eq_scenarios', 'daily_knowledge', 'curriculum_quizzes', 'habits_quests', 'bulk_upload', 'ai_generate', 'users'];
       tabs.forEach(function(t) {
         const idMap = {
           stories: 'adminTabBtnStories',
@@ -13326,7 +13872,8 @@ const ZoptroApiClient = {
           curriculum_quizzes: 'adminTabBtnQuizzes',
           habits_quests: 'adminTabBtnQuests',
           bulk_upload: 'adminTabBtnBulk',
-          ai_generate: 'adminTabBtnAiGenerate'
+          ai_generate: 'adminTabBtnAiGenerate',
+          users: 'adminTabBtnUsers'
         };
         const btn = document.getElementById(idMap[t]);
         if (btn) {
@@ -13340,6 +13887,7 @@ const ZoptroApiClient = {
 
       const aiContainer = document.getElementById('adminAiGenerateContainer');
       const bulkContainer = document.getElementById('adminBulkUploadContainer');
+      const usersContainer = document.getElementById('adminUsersContainer');
       const table = document.getElementById('adminContentTable');
       const empty = document.getElementById('adminEmptyState');
       const spinner = document.getElementById('adminLoadingSpinner');
@@ -13349,6 +13897,7 @@ const ZoptroApiClient = {
       if (tab === 'ai_generate') {
         if (aiContainer) aiContainer.classList.remove('hidden');
         if (bulkContainer) bulkContainer.classList.add('hidden');
+        if (usersContainer) usersContainer.classList.add('hidden');
         if (table) table.classList.add('hidden');
         if (empty) empty.classList.add('hidden');
         if (spinner) spinner.classList.add('hidden');
@@ -13360,15 +13909,194 @@ const ZoptroApiClient = {
       } else if (tab === 'bulk_upload') {
         if (aiContainer) aiContainer.classList.add('hidden');
         if (bulkContainer) bulkContainer.classList.remove('hidden');
+        if (usersContainer) usersContainer.classList.add('hidden');
         if (table) table.classList.add('hidden');
         if (empty) empty.classList.add('hidden');
         if (spinner) spinner.classList.add('hidden');
         if (searchBox) searchBox.classList.add('hidden');
+      } else if (tab === 'users') {
+        if (aiContainer) aiContainer.classList.add('hidden');
+        if (bulkContainer) bulkContainer.classList.add('hidden');
+        if (usersContainer) usersContainer.classList.remove('hidden');
+        if (table) table.classList.add('hidden');
+        if (empty) empty.classList.add('hidden');
+        if (spinner) spinner.classList.add('hidden');
+        if (searchBox) searchBox.classList.add('hidden');
+        fetchAdminUsersList();
       } else {
         if (aiContainer) aiContainer.classList.add('hidden');
         if (bulkContainer) bulkContainer.classList.add('hidden');
+        if (usersContainer) usersContainer.classList.add('hidden');
         if (searchBox) searchBox.classList.remove('hidden');
         fetchAdminContentList();
+      }
+    }
+
+    var adminUsersDirectoryCache = [];
+
+    function _escapeAdminUserHtml(str) {
+      return String(str === undefined || str === null ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function fetchAdminUsersList() {
+      const tbody = document.getElementById('adminUsersTableBody');
+      if (tbody) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-[#666D57] font-bold">Loading users from UserManagement...</td></tr>';
+      }
+      try {
+        const res = await ZoptroApiClient.getUserManagementList({ adminUserId: currentUser && currentUser.id });
+        if (!res || !res.success) {
+          if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-[#D80707] font-bold">' + _escapeAdminUserHtml((res && res.error) || 'Failed to load user directory.') + '</td></tr>';
+          }
+          return;
+        }
+        adminUsersDirectoryCache = Array.isArray(res.users) ? res.users : [];
+        renderAdminUsersTable();
+      } catch (e) {
+        if (tbody) {
+          tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-[#D80707] font-bold">Error: ' + _escapeAdminUserHtml(e.message) + '</td></tr>';
+        }
+      }
+    }
+
+    function renderAdminUsersTable() {
+      const tbody = document.getElementById('adminUsersTableBody');
+      if (!tbody) return;
+      const filterEl = document.getElementById('adminUsersStatusFilter');
+      const filterVal = filterEl ? String(filterEl.value || 'all') : 'all';
+
+      const rows = adminUsersDirectoryCache.filter(function(u) {
+        if (filterVal === 'all') return true;
+        return String(u.status || 'ACTIVE').toUpperCase() === filterVal;
+      });
+
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-[#666D57] font-bold">No user rows match this filter.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = rows.map(function(u) {
+        const status = String(u.status || 'ACTIVE').toUpperCase() === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE';
+        const isInactive = status === 'INACTIVE';
+        const statusBadge = isInactive
+          ? '<span class="inline-block px-2 py-0.5 text-[10px] font-bold bg-[#D80707] text-white rounded-none">INACTIVE</span>'
+          : '<span class="inline-block px-2 py-0.5 text-[10px] font-bold bg-[#7FBF19] text-[#09293D] rounded-none">ACTIVE</span>';
+        const credBadges = (u.hasPin ? '<span class="inline-block px-1.5 py-0.5 mr-1 text-[10px] font-bold bg-[#F4F2EA] text-[#09293D] border border-[#DED9D3] rounded-none">PIN ✓</span>' : '') +
+                           (u.hasPassword ? '<span class="inline-block px-1.5 py-0.5 text-[10px] font-bold bg-[#F4F2EA] text-[#09293D] border border-[#DED9D3] rounded-none">PASS ✓</span>' : '');
+        const toggleLabel = isInactive ? 'Activate' : 'Deactivate';
+        const toggleNext = isInactive ? 'ACTIVE' : 'INACTIVE';
+        const toggleBtnClass = isInactive
+          ? 'px-2.5 py-1 text-[11px] font-bold rounded-none bg-[#7FBF19] text-[#09293D] hover:opacity-90 cursor-pointer'
+          : 'px-2.5 py-1 text-[11px] font-bold rounded-none bg-[#D80707] text-white hover:opacity-90 cursor-pointer';
+        const uidJs = _escapeAdminUserHtml(u.userId);
+        return '<tr class="hover:bg-[#F4F2EA]/50">' +
+          '<td class="py-2.5 px-3"><div class="font-bold text-[#09293D]">' + _escapeAdminUserHtml(u.userId) + '</div><div class="text-[11px] text-[#666D57]">Login: ' + _escapeAdminUserHtml(u.loginId || u.userId) + '</div></td>' +
+          '<td class="py-2.5 px-3"><div class="font-bold text-[#09293D]">' + _escapeAdminUserHtml(u.fullName) + '</div><div class="text-[11px] text-[#666D57]">' + _escapeAdminUserHtml(u.email || (u.gradeClass ? u.gradeClass : 'No email')) + '</div></td>' +
+          '<td class="py-2.5 px-3 uppercase font-bold text-[#09293D]">' + _escapeAdminUserHtml(u.role) + '</td>' +
+          '<td class="py-2.5 px-3">' + (credBadges || '<span class="text-[11px] text-[#666D57]">None</span>') + '</td>' +
+          '<td class="py-2.5 px-3">' + statusBadge + '</td>' +
+          '<td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">' +
+            '<button type="button" data-uid="' + uidJs + '" onclick="populateAdminUserForm(this.getAttribute(\'data-uid\'))" class="px-2.5 py-1 text-[11px] font-bold rounded-none border border-[#09293D] text-[#09293D] bg-white hover:bg-[#F4F2EA] cursor-pointer">Edit</button>' +
+            '<button type="button" data-uid="' + uidJs + '" data-next="' + toggleNext + '" onclick="toggleAdminUserStatus(this.getAttribute(\'data-uid\'), this.getAttribute(\'data-next\'))" class="' + toggleBtnClass + '">' + toggleLabel + '</button>' +
+          '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function populateAdminUserForm(userId) {
+      const user = adminUsersDirectoryCache.find(function(u) { return String(u.userId) === String(userId); });
+      if (!user) return;
+      const setVal = function(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.value = val !== undefined && val !== null ? String(val) : '';
+      };
+      setVal('adminUserEditId', user.userId);
+      setVal('adminUserLoginId', user.loginId || user.userId);
+      setVal('adminUserRole', user.role || 'student');
+      setVal('adminUserStatus', user.status || 'ACTIVE');
+      setVal('adminUserFullName', user.fullName || '');
+      setVal('adminUserEmail', user.email || '');
+      setVal('adminUserPin', '');
+      setVal('adminUserPassword', '');
+      setVal('adminUserLinkedParent', user.linkedParentId || '');
+      setVal('adminUserGrade', user.gradeClass || '');
+      const statusEl = document.getElementById('adminUsersFormStatus');
+      if (statusEl) statusEl.innerText = 'Editing ' + user.userId + ' — enter PIN/Password only if resetting.';
+    }
+
+    function clearAdminUserForm() {
+      ['adminUserEditId', 'adminUserLoginId', 'adminUserFullName', 'adminUserEmail', 'adminUserPin', 'adminUserPassword', 'adminUserLinkedParent', 'adminUserGrade'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const roleEl = document.getElementById('adminUserRole');
+      if (roleEl) roleEl.value = 'student';
+      const stEl = document.getElementById('adminUserStatus');
+      if (stEl) stEl.value = 'ACTIVE';
+      const statusEl = document.getElementById('adminUsersFormStatus');
+      if (statusEl) statusEl.innerText = 'Ready to create a new user account.';
+    }
+
+    async function saveAdminUserAccount() {
+      const getVal = function(id) {
+        const el = document.getElementById(id);
+        return el ? String(el.value || '').trim() : '';
+      };
+      const statusEl = document.getElementById('adminUsersFormStatus');
+      if (statusEl) statusEl.innerText = 'Saving to UserManagement sheet...';
+
+      const payload = {
+        adminUserId: currentUser && currentUser.id,
+        userData: {
+          userId: getVal('adminUserEditId'),
+          loginId: getVal('adminUserLoginId'),
+          role: getVal('adminUserRole') || 'student',
+          status: getVal('adminUserStatus') || 'ACTIVE',
+          fullName: getVal('adminUserFullName'),
+          email: getVal('adminUserEmail'),
+          pin: getVal('adminUserPin'),
+          password: getVal('adminUserPassword'),
+          linkedParentId: getVal('adminUserLinkedParent'),
+          gradeClass: getVal('adminUserGrade')
+        }
+      };
+
+      try {
+        const res = await ZoptroApiClient.saveUserAccount(payload);
+        if (!res || !res.success) {
+          if (statusEl) statusEl.innerText = 'Error: ' + ((res && res.error) || 'Could not save user');
+          return;
+        }
+        clearAdminUserForm();
+        if (statusEl) statusEl.innerText = 'Saved ' + (res.user && res.user.id ? res.user.id : 'user') + ' to Google Sheet.';
+        await fetchAdminUsersList();
+      } catch (e) {
+        if (statusEl) statusEl.innerText = 'Error: ' + e.message;
+      }
+    }
+
+    async function toggleAdminUserStatus(userId, nextStatus) {
+      const statusEl = document.getElementById('adminUsersFormStatus');
+      try {
+        const res = await ZoptroApiClient.toggleUserActiveStatus({
+          adminUserId: currentUser && currentUser.id,
+          userId: userId,
+          status: nextStatus
+        });
+        if (!res || !res.success) {
+          if (statusEl) statusEl.innerText = 'Error: ' + ((res && res.error) || 'Failed to update status');
+          return;
+        }
+        if (statusEl) statusEl.innerText = 'Set ' + userId + ' to ' + res.status + '.';
+        await fetchAdminUsersList();
+      } catch (e) {
+        if (statusEl) statusEl.innerText = 'Error: ' + e.message;
       }
     }
 

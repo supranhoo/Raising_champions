@@ -130,6 +130,22 @@ const SCHEMAS = {
     "chapterTitle",
     "topicsJson",
     "learningObjectivesJson"
+  ],
+  // Table 17: Google Sheet User Management (ID, Credentials, Active/Inactive Control)
+  UserManagement: [
+    "userId",
+    "role",
+    "fullName",
+    "email",
+    "loginId",
+    "pin",
+    "password",
+    "status",
+    "linkedParentId",
+    "pairingCode",
+    "gradeClass",
+    "age",
+    "updatedAt"
   ]
 };
 
@@ -613,6 +629,14 @@ function seedInitialDataIfEmpty(ss, legacyProfile) {
     ]);
   }
 
+  // 1b. UserManagement (Table 17 mirror for direct Google Sheet ID / Pass / Active-Inactive control)
+  const userMgmtSheet = ss.getSheetByName("UserManagement");
+  if (userMgmtSheet && userMgmtSheet.getLastRow() <= 1) {
+    userMgmtSheet.appendRow(["u_adm_demo", "admin", "Super Admin", "admin@zoptro.local", "admin", hashSecret("9999"), hashSecret("admin123"), "ACTIVE", "", "ZOPADM", "", "", now]);
+    userMgmtSheet.appendRow(["u_par_demo", "parent", "Colonel Rajesh", "rajesh@zoptro.local", "rajesh", hashSecret("1234"), hashSecret("password123"), "ACTIVE", "", "ZOP360", "", "", now]);
+    userMgmtSheet.appendRow(["u_stu_demo", "student", "Commander Divyank", "", "divyank", hashSecret("4321"), "", "ACTIVE", "u_par_demo", "ZOP360", "Class 3", 8, now]);
+  }
+
   // 2. HabitsQuests
   const habitsSheet = ss.getSheetByName("HabitsQuests");
   if (habitsSheet && habitsSheet.getLastRow() <= 1) {
@@ -920,16 +944,253 @@ function validateSessionToken_(token, expectedUserId, expectedRole) {
     if (!parsed || !parsed.userId) return false;
     if (expectedUserId && String(parsed.userId) !== String(expectedUserId)) return false;
     if (expectedRole && String(parsed.role).toLowerCase() !== String(expectedRole).toLowerCase()) return false;
+    const syncState = syncUserManagementFromSheet_();
+    if (syncState && syncState.mgmtByUserId && syncState.mgmtByUserId[String(parsed.userId)]) {
+      if (normalizeUserStatus_(syncState.mgmtByUserId[String(parsed.userId)].status) !== "ACTIVE") {
+        return false;
+      }
+    }
     return parsed;
   } catch (e) {
     return false;
   }
 }
 
+function isSha256Hex_(val) {
+  return /^[a-f0-9]{64}$/i.test(String(val || "").trim());
+}
+
+function normalizeUserStatus_(raw) {
+  const s = String(raw === undefined || raw === null ? "" : raw).trim().toUpperCase();
+  if (s === "INACTIVE" || s === "FALSE" || s === "DISABLED" || s === "SUSPENDED" || s === "BLOCKED" || s === "0") {
+    return "INACTIVE";
+  }
+  return "ACTIVE";
+}
+
+function isUserRowActive_(userObj, mgmtRow) {
+  if (mgmtRow && normalizeUserStatus_(mgmtRow.status) !== "ACTIVE") {
+    return false;
+  }
+  if (userObj) {
+    if (userObj.isActive === false || String(userObj.isActive).toUpperCase() === "FALSE") return false;
+    if (userObj.status && normalizeUserStatus_(userObj.status) !== "ACTIVE") return false;
+  }
+  return true;
+}
+
+function syncUserToManagement_(userObj, overrides) {
+  if (!userObj || !userObj.id || typeof SpreadsheetApp === "undefined") return false;
+  const ss = getSpreadsheet_();
+  if (!ss) return false;
+  const mgmtSheet = ss.getSheetByName("UserManagement");
+  if (!mgmtSheet) return false;
+
+  const opts = overrides || {};
+  const now = new Date().toISOString();
+  const rows = getSheetRecords("UserManagement");
+  const targetId = String(userObj.id);
+  const existing = rows.find(function(r) { return String(r.userId) === targetId; });
+  const pinVal = opts.pin !== undefined ? String(opts.pin) : (userObj.pinHash ? String(userObj.pinHash) : (existing ? String(existing.pin || "") : ""));
+  const passVal = opts.password !== undefined ? String(opts.password) : (userObj.passwordHash ? String(userObj.passwordHash) : (existing ? String(existing.password || "") : ""));
+  const statusVal = normalizeUserStatus_(opts.status !== undefined ? opts.status : (userObj.status !== undefined ? userObj.status : (existing ? existing.status : "ACTIVE")));
+
+  const rowData = {
+    userId: targetId,
+    role: String(userObj.role || (existing && existing.role) || "student").toLowerCase(),
+    fullName: String(userObj.fullName || (existing && existing.fullName) || ""),
+    email: String(userObj.email !== undefined ? userObj.email : (existing ? existing.email || "" : "")),
+    loginId: String(opts.loginId !== undefined ? opts.loginId : (userObj.loginId !== undefined ? userObj.loginId : (existing && existing.loginId ? existing.loginId : targetId))),
+    pin: pinVal && !isSha256Hex_(pinVal) ? hashSecret(pinVal) : pinVal,
+    password: passVal && !isSha256Hex_(passVal) ? hashSecret(passVal) : passVal,
+    status: statusVal,
+    linkedParentId: String(userObj.linkedParentId !== undefined ? userObj.linkedParentId : (existing ? existing.linkedParentId || "" : "")),
+    pairingCode: String(userObj.pairingCode !== undefined ? userObj.pairingCode : (existing ? existing.pairingCode || "" : "")),
+    gradeClass: String(userObj.gradeClass !== undefined ? userObj.gradeClass : (existing ? existing.gradeClass || "" : "")),
+    age: (userObj.age !== undefined && userObj.age !== null) ? userObj.age : (existing && existing.age !== undefined ? existing.age : ""),
+    updatedAt: now
+  };
+
+  if (existing) {
+    return updateSheetRecord("UserManagement", "userId", targetId, rowData);
+  }
+  appendSheetRecord("UserManagement", rowData);
+  return true;
+}
+
+/**
+ * Reconciles Google Sheet `UserManagement` (ID, loginId, PIN/Password, ACTIVE/INACTIVE)
+ * with internal `Users` table so direct spreadsheet edits take effect immediately.
+ */
+function syncUserManagementFromSheet_() {
+  if (typeof SpreadsheetApp === "undefined") return null;
+  const ss = getSpreadsheet_();
+  if (!ss) return null;
+  const mgmtSheet = ss.getSheetByName("UserManagement");
+  if (!mgmtSheet) return null;
+
+  const usersSheet = ss.getSheetByName("Users");
+  if (!usersSheet) return null;
+
+  const now = new Date().toISOString();
+  const mgmtHeaders = SCHEMAS.UserManagement;
+  const usersHeaders = SCHEMAS.Users;
+
+  // Read raw UserManagement records
+  let mgmtRows = getSheetRecords("UserManagement");
+  let users = getSheetRecords("Users");
+
+  // 1. Auto-hash any direct plaintext pinHash/passwordHash edits inside Users sheet itself
+  users.forEach(function(u) {
+    const rawPin = String(u.pinHash || "").trim();
+    const rawPass = String(u.passwordHash || "").trim();
+    if (rawPin && !isSha256Hex_(rawPin)) {
+      const hPin = hashSecret(rawPin);
+      u.pinHash = hPin;
+      const colIdx = usersHeaders.indexOf("pinHash");
+      if (colIdx !== -1) usersSheet.getRange(u._rowIndex, colIdx + 1).setValue(hPin);
+    }
+    if (rawPass && !isSha256Hex_(rawPass)) {
+      const hPass = hashSecret(rawPass);
+      u.passwordHash = hPass;
+      const colIdx = usersHeaders.indexOf("passwordHash");
+      if (colIdx !== -1) usersSheet.getRange(u._rowIndex, colIdx + 1).setValue(hPass);
+    }
+  });
+
+  // 2. Process UserManagement rows (spreadsheet-controlled ID, credentials, status)
+  const mgmtByUserId = {};
+  const userByLoginId = {};
+  mgmtRows.forEach(function(m) {
+    const rawId = String(m.userId || "").trim();
+    const rawLoginId = String(m.loginId || "").trim();
+    const rawEmail = String(m.email || "").trim().toLowerCase();
+    const rawName = String(m.fullName || "").trim();
+    if (!rawId && !rawLoginId && !rawEmail && !rawName) return;
+
+    const targetId = rawId || rawLoginId || ("u_usr_" + Math.floor(Math.random() * 1000000));
+    if (!rawId) {
+      m.userId = targetId;
+      const colIdx = mgmtHeaders.indexOf("userId");
+      if (colIdx !== -1) mgmtSheet.getRange(m._rowIndex, colIdx + 1).setValue(sanitizeSheetCellValue(targetId));
+    }
+
+    const normStatus = normalizeUserStatus_(m.status);
+    if (String(m.status || "").trim().toUpperCase() !== normStatus) {
+      m.status = normStatus;
+      const sCol = mgmtHeaders.indexOf("status");
+      if (sCol !== -1) mgmtSheet.getRange(m._rowIndex, sCol + 1).setValue(normStatus);
+    }
+
+    // Auto-hash plaintext PIN or Password entered directly into Google Sheets
+    const rawPinCell = String(m.pin === undefined || m.pin === null ? "" : m.pin).trim();
+    let effectivePinHash = "";
+    if (rawPinCell) {
+      if (isSha256Hex_(rawPinCell)) {
+        effectivePinHash = rawPinCell;
+      } else {
+        effectivePinHash = hashSecret(rawPinCell);
+        m.pin = effectivePinHash;
+        const pCol = mgmtHeaders.indexOf("pin");
+        if (pCol !== -1) mgmtSheet.getRange(m._rowIndex, pCol + 1).setValue(effectivePinHash);
+      }
+    }
+
+    const rawPassCell = String(m.password === undefined || m.password === null ? "" : m.password).trim();
+    let effectivePassHash = "";
+    if (rawPassCell) {
+      if (isSha256Hex_(rawPassCell)) {
+        effectivePassHash = rawPassCell;
+      } else {
+        effectivePassHash = hashSecret(rawPassCell);
+        m.password = effectivePassHash;
+        const pwCol = mgmtHeaders.indexOf("password");
+        if (pwCol !== -1) mgmtSheet.getRange(m._rowIndex, pwCol + 1).setValue(effectivePassHash);
+      }
+    }
+
+    const role = String(m.role || "student").trim().toLowerCase() || "student";
+    const normLoginId = rawLoginId || targetId;
+    m.loginId = normLoginId;
+
+    mgmtByUserId[targetId] = m;
+    userByLoginId[normLoginId.toLowerCase()] = targetId;
+
+    const existingUser = users.find(function(u) { return String(u.id) === targetId; });
+    if (!existingUser) {
+      const isStu = role === "student";
+      const createdUser = {
+        id: targetId,
+        role: role,
+        fullName: rawName || normLoginId,
+        email: rawEmail,
+        pinHash: effectivePinHash,
+        passwordHash: effectivePassHash,
+        pairingCode: String(m.pairingCode || "").trim().toUpperCase(),
+        linkedParentId: String(m.linkedParentId || "").trim(),
+        coins: isStu ? 340 : 0,
+        xp: isStu ? 680 : 0,
+        level: isStu ? 3 : 1,
+        streak: isStu ? 5 : 0,
+        createdAt: now,
+        lastLoginAt: now,
+        gradeClass: isStu ? (normalizeGrade(String(m.gradeClass || "")) || "Class 3") : String(m.gradeClass || ""),
+        age: (m.age !== undefined && m.age !== "" && !isNaN(Number(m.age))) ? Number(m.age) : (isStu ? 8 : ""),
+        parentalPermissions: "{}"
+      };
+      appendSheetRecord("Users", createdUser);
+      users.push(createdUser);
+    } else {
+      const uUpdates = {};
+      if (role && String(existingUser.role).toLowerCase() !== role) uUpdates.role = role;
+      if (rawName && String(existingUser.fullName) !== rawName) uUpdates.fullName = rawName;
+      if (m.email !== undefined && String(existingUser.email || "").trim().toLowerCase() !== rawEmail) uUpdates.email = rawEmail;
+      if (m.linkedParentId !== undefined && String(existingUser.linkedParentId || "") !== String(m.linkedParentId || "")) uUpdates.linkedParentId = String(m.linkedParentId || "");
+      if (m.pairingCode !== undefined && String(existingUser.pairingCode || "") !== String(m.pairingCode || "").trim().toUpperCase()) uUpdates.pairingCode = String(m.pairingCode || "").trim().toUpperCase();
+      if (m.gradeClass !== undefined && String(existingUser.gradeClass || "") !== String(m.gradeClass || "")) uUpdates.gradeClass = String(m.gradeClass || "");
+      if (m.age !== undefined && m.age !== "" && !isNaN(Number(m.age)) && Number(existingUser.age) !== Number(m.age)) uUpdates.age = Number(m.age);
+      if (rawPinCell && String(existingUser.pinHash || "") !== effectivePinHash) uUpdates.pinHash = effectivePinHash;
+      if (rawPassCell && String(existingUser.passwordHash || "") !== effectivePassHash) uUpdates.passwordHash = effectivePassHash;
+
+      if (Object.keys(uUpdates).length > 0) {
+        updateSheetRecord("Users", "id", targetId, uUpdates);
+        Object.keys(uUpdates).forEach(function(k) { existingUser[k] = uUpdates[k]; });
+      }
+    }
+  });
+
+  // 3. Backfill any Users rows not yet represented in UserManagement
+  users.forEach(function(u) {
+    const uid = String(u.id || "").trim();
+    if (!uid || mgmtByUserId[uid]) return;
+    const backfillRow = {
+      userId: uid,
+      role: String(u.role || "student").toLowerCase(),
+      fullName: String(u.fullName || ""),
+      email: String(u.email || ""),
+      loginId: String(u.loginId || uid),
+      pin: String(u.pinHash || ""),
+      password: String(u.passwordHash || ""),
+      status: isUserRowActive_(u, null) ? "ACTIVE" : "INACTIVE",
+      linkedParentId: String(u.linkedParentId || ""),
+      pairingCode: String(u.pairingCode || ""),
+      gradeClass: String(u.gradeClass || ""),
+      age: (u.age !== undefined && u.age !== null) ? u.age : "",
+      updatedAt: String(u.lastLoginAt || u.createdAt || now)
+    };
+    appendSheetRecord("UserManagement", backfillRow);
+    mgmtByUserId[uid] = backfillRow;
+    userByLoginId[String(backfillRow.loginId).toLowerCase()] = uid;
+    mgmtRows.push(backfillRow);
+  });
+
+  return { users: users, mgmtRows: mgmtRows, mgmtByUserId: mgmtByUserId, userByLoginId: userByLoginId };
+}
+
 /**
  * Helper to sanitize user object (omits hashes).
  */
-function sanitizeUser(user) {
+function sanitizeUser(user, mgmtRow) {
   if (!user) return null;
   let parsedPermissions = {};
   if (user.parentalPermissions) {
@@ -945,6 +1206,8 @@ function sanitizeUser(user) {
     role: String(user.role),
     fullName: String(user.fullName),
     email: String(user.email || ""),
+    loginId: (mgmtRow && mgmtRow.loginId) ? String(mgmtRow.loginId) : String(user.id),
+    status: mgmtRow ? normalizeUserStatus_(mgmtRow.status) : normalizeUserStatus_(user.status || (user.isActive === false ? "INACTIVE" : "ACTIVE")),
     pairingCode: String(user.pairingCode || ""),
     linkedParentId: String(user.linkedParentId || ""),
     coins: Number(user.coins) || 0,
@@ -960,15 +1223,20 @@ function sanitizeUser(user) {
 }
 
 /**
- * Validates that the caller has 'parent' role.
+ * Validates that the caller has 'parent' role and ACTIVE sheet status.
  */
 function assertParent(parentUserId) {
-  const users = getSheetRecords("Users");
+  const syncState = syncUserManagementFromSheet_();
+  const users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
   const parent = users.find(function(u) {
     return String(u.id) === String(parentUserId) && String(u.role).toLowerCase() === "parent";
   });
   if (!parent) {
     throw new Error("UNAUTHORIZED: Parent governance required.");
+  }
+  const mgmtRow = syncState && syncState.mgmtByUserId ? syncState.mgmtByUserId[String(parent.id)] : null;
+  if (!isUserRowActive_(parent, mgmtRow)) {
+    throw new Error("ACCOUNT_INACTIVE: Parent account is currently inactive.");
   }
   return parent;
 }
@@ -1004,40 +1272,43 @@ function ensureAdminUserInSheet() {
     if (!ss) return null;
     const usersSheet = ss.getSheetByName("Users");
     if (!usersSheet) return null;
-    const users = getSheetRecords("Users");
-    let admin = users.find(function(u) {
+    const syncState = syncUserManagementFromSheet_();
+    const users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
+    const admin = users.find(function(u) {
       return String(u.id) === "u_adm_demo" || String(u.role).toLowerCase() === "admin";
     });
     if (admin) return admin;
 
     const now = new Date().toISOString();
-    usersSheet.appendRow([
-      "u_adm_demo",
-      "admin",
-      "Super Admin",
-      "admin@zoptro.local",
-      hashSecret("9999"),
-      hashSecret("adminPass123"),
-      "ZOPADM",
-      "",
-      0,
-      0,
-      1,
-      0,
-      now,
-      now,
-      "",
-      "",
-      "{}"
-    ]);
+    const adminRec = {
+      id: "u_adm_demo",
+      role: "admin",
+      fullName: "Super Admin",
+      email: "admin@zoptro.local",
+      pinHash: hashSecret("9999"),
+      passwordHash: hashSecret("adminPass123"),
+      pairingCode: "ZOPADM",
+      linkedParentId: "",
+      coins: 0,
+      xp: 0,
+      level: 1,
+      streak: 0,
+      createdAt: now,
+      lastLoginAt: now,
+      gradeClass: "",
+      age: "",
+      parentalPermissions: "{}"
+    };
+    appendSheetRecord("Users", adminRec);
+    syncUserToManagement_(adminRec, { loginId: "admin", status: "ACTIVE" });
 
     return {
       id: "u_adm_demo",
       role: "admin",
       fullName: "Super Admin",
       email: "admin@zoptro.local",
-      pinHash: hashSecret("9999"),
-      passwordHash: hashSecret("adminPass123")
+      pinHash: adminRec.pinHash,
+      passwordHash: adminRec.passwordHash
     };
   } catch (err) {
     if (typeof Logger !== "undefined") Logger.log("ensureAdminUserInSheet notice: " + err.message);
@@ -1046,27 +1317,32 @@ function ensureAdminUserInSheet() {
 }
 
 /**
- * Validates that the caller has 'admin' role.
- * Rejects unauthorized callers with { success: false, error: 'UNAUTHORIZED: Admin privileges required.', code: 403 }.
- * Returns { success: true, user: admin, ... } if authorized.
+ * Validates that the caller has 'admin' role and ACTIVE status in Google Sheets.
+ * Rejects unauthorized/inactive callers with 403 error.
  */
 function assertAdmin(adminUserId) {
   if (!adminUserId) {
     return { success: false, error: "UNAUTHORIZED: Admin privileges required.", code: 403 };
   }
-  let users = getSheetRecords("Users");
+  let syncState = syncUserManagementFromSheet_();
+  let users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
   let admin = users.find(function(u) {
     return String(u.id) === String(adminUserId) && String(u.role).toLowerCase() === "admin";
   });
   if (!admin && String(adminUserId) === "u_adm_demo") {
     ensureAdminUserInSheet();
-    users = getSheetRecords("Users");
+    syncState = syncUserManagementFromSheet_();
+    users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
     admin = users.find(function(u) {
       return String(u.id) === String(adminUserId) && String(u.role).toLowerCase() === "admin";
     });
   }
   if (!admin) {
     return { success: false, error: "UNAUTHORIZED: Admin privileges required.", code: 403 };
+  }
+  const mgmtRow = syncState && syncState.mgmtByUserId ? syncState.mgmtByUserId[String(admin.id)] : null;
+  if (!isUserRowActive_(admin, mgmtRow)) {
+    return { success: false, error: "ACCOUNT_INACTIVE: Admin account is currently inactive.", code: 403 };
   }
   return {
     success: true,
@@ -1136,11 +1412,12 @@ function signUpParent(payload) {
     };
 
     appendSheetRecord("Users", newUser);
+    syncUserToManagement_(newUser, { status: "ACTIVE" });
     logActivity(parentId, "PARENT_SIGNUP", "Parent account registered: " + fullName, "auth", "VERIFIED");
 
     return {
       success: true,
-      user: sanitizeUser(newUser),
+      user: sanitizeUser(newUser, { loginId: parentId, status: "ACTIVE" }),
       pairingCode: pairingCode,
       token: issueSessionToken_(newUser)
     };
@@ -1194,11 +1471,12 @@ function signUpStudent(payload) {
     };
 
     appendSheetRecord("Users", newUser);
+    syncUserToManagement_(newUser, { status: "ACTIVE" });
     logActivity(studentId, "STUDENT_SIGNUP", "Student linked to parent " + parent.fullName, "auth", "VERIFIED");
 
     return {
       success: true,
-      user: sanitizeUser(newUser),
+      user: sanitizeUser(newUser, { loginId: studentId, status: "ACTIVE" }),
       parentName: parent.fullName,
       token: issueSessionToken_(newUser)
     };
@@ -1219,6 +1497,7 @@ function loginUser(payload) {
     }
 
     const identLower = identifier.toLowerCase();
+    let syncState = syncUserManagementFromSheet_();
     if (
       role === "admin" ||
       identLower === "admin" ||
@@ -1227,21 +1506,30 @@ function loginUser(payload) {
       identLower === "super admin"
     ) {
       ensureAdminUserInSheet();
+      syncState = syncUserManagementFromSheet_();
     }
 
-    const users = getSheetRecords("Users");
+    const users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
+    const mgmtByUserId = (syncState && syncState.mgmtByUserId) ? syncState.mgmtByUserId : {};
+    const userByLoginId = (syncState && syncState.userByLoginId) ? syncState.userByLoginId : {};
     const secretHash = hashSecret(pinOrPassword);
 
+    const resolvedLoginUserId = userByLoginId[identLower] || "";
     const match = users.find(function(u) {
       const matchEmail = Boolean(u.email) && String(u.email).trim().toLowerCase() === identLower;
       const matchName = Boolean(u.fullName) && String(u.fullName).trim().toLowerCase() === identLower;
-      const matchId = String(u.id) === identifier;
+      const matchId = String(u.id) === identifier || (resolvedLoginUserId && String(u.id) === String(resolvedLoginUserId));
       const roleMatches = !role || String(u.role).toLowerCase() === role;
       return (matchEmail || matchName || matchId) && roleMatches;
     });
 
     if (!match) {
       return { success: false, error: "USER_NOT_FOUND" };
+    }
+
+    const mgmtRow = mgmtByUserId[String(match.id)] || null;
+    if (!isUserRowActive_(match, mgmtRow)) {
+      return { success: false, error: "ACCOUNT_INACTIVE: This account is currently inactive in the Google Sheet.", code: 403 };
     }
 
     if (!secretHash) {
@@ -1264,7 +1552,10 @@ function loginUser(payload) {
       } else {
         validCred = (Boolean(match.pinHash) && String(match.pinHash) === secretHash) ||
                     (Boolean(match.passwordHash) && String(match.passwordHash) === secretHash);
-        if (!validCred && String(match.id) === "u_adm_demo") {
+        const untouchedDemoAdmin = String(match.id) === "u_adm_demo" &&
+          String(match.pinHash) === hashSecret("9999") &&
+          (String(match.passwordHash) === hashSecret("admin123") || String(match.passwordHash) === hashSecret("adminPass123"));
+        if (!validCred && untouchedDemoAdmin) {
           validCred = (secretHash === hashSecret("9999")) ||
                       (secretHash === hashSecret("adminPass123")) ||
                       (secretHash === hashSecret("admin123"));
@@ -1288,14 +1579,14 @@ function loginUser(payload) {
 
     return {
       success: true,
-      user: sanitizeUser(match),
+      user: sanitizeUser(match, mgmtRow),
       token: issueSessionToken_(match)
     };
   });
 }
 
 /**
- * Role-Switching PIN verification.
+ * Role-Switching PIN verification (respects Google Sheet UserManagement credentials & ACTIVE/INACTIVE status).
  */
 function verifyRolePin(payload) {
   const userId = payload && payload.userId ? String(payload.userId) : "";
@@ -1311,18 +1602,40 @@ function verifyRolePin(payload) {
     return { success: false, verified: false, error: "INVALID_CREDENTIALS" };
   }
 
+  let syncState = syncUserManagementFromSheet_();
+  let users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
+  if ((userId === "u_adm_demo" || targetRole === "admin") && !users.some(function(u) { return String(u.role).toLowerCase() === "admin"; })) {
+    ensureAdminUserInSheet();
+    syncState = syncUserManagementFromSheet_();
+    users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
+  }
+
+  const mgmtByUserId = (syncState && syncState.mgmtByUserId) ? syncState.mgmtByUserId : {};
+
   let customAdminPin = "";
   try {
     customAdminPin = PropertiesService.getScriptProperties().getProperty("ADMIN_PIN") || "";
   } catch (e) {}
 
-  // Only perform master admin PIN check when targetRole is explicitly admin
+  let user = users.find(function(u) { return String(u.id) === userId; });
+
   if (targetRole === "admin") {
+    const adminRecord = (user && String(user.role).toLowerCase() === "admin")
+      ? user
+      : users.find(function(u) { return String(u.role).toLowerCase() === "admin"; });
+    const adminMgmt = adminRecord ? (mgmtByUserId[String(adminRecord.id)] || null) : null;
+    if (adminRecord && !isUserRowActive_(adminRecord, adminMgmt)) {
+      return { success: false, verified: false, error: "ACCOUNT_INACTIVE: Admin account is currently inactive." };
+    }
+    const adminStillDefault = !adminRecord || (
+      String(adminRecord.pinHash) === hashSecret("9999") &&
+      (String(adminRecord.passwordHash) === hashSecret("adminPass123") || String(adminRecord.passwordHash) === hashSecret("admin123"))
+    );
     const isMasterAdminPin = (customAdminPin && (pin === customAdminPin || hashed === hashSecret(customAdminPin))) ||
-      (!customAdminPin && (hashed === hashSecret("9999") || hashed === hashSecret("adminPass123") || hashed === hashSecret("admin123")));
+      (!customAdminPin && adminStillDefault && (hashed === hashSecret("9999") || hashed === hashSecret("adminPass123") || hashed === hashSecret("admin123")));
     if (isMasterAdminPin) {
-      ensureAdminUserInSheet();
-      const adminTok = issueSessionToken_({ id: "u_adm_demo", role: "admin" });
+      const resolvedAdmin = adminRecord || ensureAdminUserInSheet() || { id: "u_adm_demo", role: "admin" };
+      const adminTok = issueSessionToken_({ id: resolvedAdmin.id || "u_adm_demo", role: "admin" });
       return { success: true, verified: true, verifiedRole: "admin", token: adminTok };
     }
     if (customAdminPin) {
@@ -1330,15 +1643,13 @@ function verifyRolePin(payload) {
     }
   }
 
-  let users = getSheetRecords("Users");
-  let user = users.find(function(u) { return String(u.id) === userId; });
-  if (!user && (userId === "u_adm_demo" || targetRole === "admin")) {
-    ensureAdminUserInSheet();
-    users = getSheetRecords("Users");
-    user = users.find(function(u) { return String(u.id) === userId; });
-  }
   if (!user) {
     return { success: false, verified: false, error: "USER_NOT_FOUND" };
+  }
+
+  const callerMgmt = mgmtByUserId[String(user.id)] || null;
+  if (!isUserRowActive_(user, callerMgmt)) {
+    return { success: false, verified: false, error: "ACCOUNT_INACTIVE: Account is currently inactive." };
   }
 
   // If switching to parent mode, verify parent's PIN
@@ -1348,21 +1659,22 @@ function verifyRolePin(payload) {
       const tok = verified ? issueSessionToken_(user) : null;
       return { success: true, verified: verified, token: tok };
     } else {
-      // User is student; look up linked parent
       const parent = users.find(function(u) { return String(u.id) === String(user.linkedParentId); });
       if (!parent) return { success: false, verified: false, error: "PARENT_NOT_FOUND" };
+      const parentMgmt = mgmtByUserId[String(parent.id)] || null;
+      if (!isUserRowActive_(parent, parentMgmt)) {
+        return { success: false, verified: false, error: "ACCOUNT_INACTIVE: Linked parent account is inactive." };
+      }
       const verified = (Boolean(parent.pinHash) && String(parent.pinHash) === hashed) || (Boolean(parent.passwordHash) && String(parent.passwordHash) === hashed);
       const tok = verified ? issueSessionToken_(parent) : null;
       return { success: true, verified: verified, token: tok };
     }
   }
 
-  // If switching to admin mode, verify admin's stored hash (no hardcoded fallback if custom ADMIN_PIN is configured)
+  // If switching to admin mode using stored admin hash from UserManagement/Users
   if (targetRole === "admin") {
     if (String(user.role).toLowerCase() === "admin") {
-      const verified = (Boolean(user.pinHash) && String(user.pinHash) === hashed) ||
-        (Boolean(user.passwordHash) && String(user.passwordHash) === hashed) ||
-        (!customAdminPin && (hashed === hashSecret("adminPass123") || hashed === hashSecret("admin123") || hashed === hashSecret("9999")));
+      const verified = (Boolean(user.pinHash) && String(user.pinHash) === hashed) || (Boolean(user.passwordHash) && String(user.passwordHash) === hashed);
       const tok = verified ? issueSessionToken_(user) : null;
       return { success: true, verified: verified, verifiedRole: "admin", token: tok };
     }
@@ -1372,6 +1684,159 @@ function verifyRolePin(payload) {
   // Student PIN verification
   const verified = Boolean(user.pinHash) && String(user.pinHash) === hashed;
   return { success: true, verified: verified };
+}
+
+/**
+ * Admin: Returns sanitized rows from Table 17 `UserManagement` sheet (synced with Users).
+ */
+function getUserManagementList(payload) {
+  const adminUserId = payload && payload.adminUserId ? String(payload.adminUserId) : "";
+  const auth = assertAdmin(adminUserId);
+  if (!auth.success) return auth;
+
+  const syncState = syncUserManagementFromSheet_();
+  const mgmtRows = (syncState && syncState.mgmtRows) ? syncState.mgmtRows : [];
+  const users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
+
+  const items = mgmtRows.map(function(m) {
+    const u = users.find(function(row) { return String(row.id) === String(m.userId); }) || {};
+    return {
+      userId: String(m.userId || ""),
+      loginId: String(m.loginId || m.userId || ""),
+      role: String(m.role || u.role || "student").toLowerCase(),
+      fullName: String(m.fullName || u.fullName || ""),
+      email: String(m.email || u.email || ""),
+      status: normalizeUserStatus_(m.status),
+      linkedParentId: String(m.linkedParentId || u.linkedParentId || ""),
+      pairingCode: String(m.pairingCode || u.pairingCode || ""),
+      gradeClass: String(m.gradeClass || u.gradeClass || ""),
+      age: m.age !== "" && m.age !== undefined ? Number(m.age) : (u.age || ""),
+      hasPin: Boolean(m.pin || u.pinHash),
+      hasPassword: Boolean(m.password || u.passwordHash),
+      updatedAt: String(m.updatedAt || u.lastLoginAt || "")
+    };
+  });
+
+  return { success: true, users: items, count: items.length };
+}
+
+/**
+ * Admin: Creates or updates a user row across Google Sheet `UserManagement` & `Users`.
+ */
+function saveUserAccount(payload) {
+  return withScriptLock(function() {
+    const adminUserId = payload && payload.adminUserId ? String(payload.adminUserId) : "";
+    const auth = assertAdmin(adminUserId);
+    if (!auth.success) return auth;
+
+    const data = payload && (payload.userData || payload.account || payload) ? (payload.userData || payload.account || payload) : {};
+    const fullName = data.fullName ? String(data.fullName).trim() : "";
+    const role = data.role ? String(data.role).trim().toLowerCase() : "student";
+    const email = data.email !== undefined ? String(data.email).trim().toLowerCase() : "";
+    const rawUserId = data.userId || data.id ? String(data.userId || data.id).trim() : "";
+    const loginId = data.loginId ? String(data.loginId).trim() : "";
+    const pin = data.pin ? String(data.pin).trim() : "";
+    const password = data.password ? String(data.password).trim() : "";
+    const status = normalizeUserStatus_(data.status);
+
+    if (!fullName) return { success: false, error: "MISSING_FULL_NAME" };
+    if (["student", "parent", "admin"].indexOf(role) === -1) return { success: false, error: "INVALID_ROLE" };
+    if (pin && pin.length < 4) return { success: false, error: "INVALID_PIN: PIN must be at least 4 characters." };
+    if (password && password.length < 4) return { success: false, error: "INVALID_PASSWORD: Password must be at least 4 characters." };
+
+    const syncState = syncUserManagementFromSheet_();
+    const users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
+    const targetId = rawUserId || ("u_" + role.substring(0, 3) + "_" + new Date().getTime() + "_" + Math.floor(Math.random() * 1000));
+    const now = new Date().toISOString();
+    const existing = users.find(function(u) { return String(u.id) === targetId; });
+
+    if (!existing && !pin && !password) {
+      return { success: false, error: "MISSING_CREDENTIALS: New users require a PIN or password." };
+    }
+
+    const pinHashVal = pin ? hashSecret(pin) : (existing ? String(existing.pinHash || "") : "");
+    const passHashVal = password ? hashSecret(password) : (existing ? String(existing.passwordHash || "") : "");
+    const gradeVal = role === "student" ? (normalizeGrade(String(data.gradeClass || data.grade || (existing && existing.gradeClass) || "Class 3")) || "Class 3") : String(data.gradeClass || "");
+    const ageVal = role === "student" && data.age ? Number(data.age) : (existing && existing.age ? existing.age : (role === "student" ? 8 : ""));
+    const pairingVal = data.pairingCode !== undefined ? String(data.pairingCode).trim().toUpperCase() : (existing ? String(existing.pairingCode || "") : (role === "parent" ? generatePairingCode() : ""));
+    const parentLinkVal = data.linkedParentId !== undefined ? String(data.linkedParentId).trim() : (existing ? String(existing.linkedParentId || "") : "");
+
+    if (existing) {
+      const updates = {
+        role: role,
+        fullName: fullName,
+        email: email || String(existing.email || ""),
+        pinHash: pinHashVal,
+        passwordHash: passHashVal,
+        pairingCode: pairingVal,
+        linkedParentId: parentLinkVal,
+        gradeClass: gradeVal,
+        age: ageVal
+      };
+      updateSheetRecord("Users", "id", targetId, updates);
+      const updatedObj = Object.assign({}, existing, updates);
+      syncUserToManagement_(updatedObj, { loginId: loginId || targetId, status: status, pin: pinHashVal, password: passHashVal });
+      logActivity(adminUserId, "USER_MANAGEMENT_UPDATE", "Updated user " + targetId + " (" + status + ")", "admin", "VERIFIED");
+      return { success: true, user: sanitizeUser(updatedObj, { loginId: loginId || targetId, status: status }) };
+    } else {
+      const isStu = role === "student";
+      const createdObj = {
+        id: targetId,
+        role: role,
+        fullName: fullName,
+        email: email,
+        pinHash: pinHashVal,
+        passwordHash: passHashVal,
+        pairingCode: pairingVal,
+        linkedParentId: parentLinkVal,
+        coins: isStu ? 340 : 0,
+        xp: isStu ? 680 : 0,
+        level: isStu ? 3 : 1,
+        streak: isStu ? 5 : 0,
+        createdAt: now,
+        lastLoginAt: now,
+        gradeClass: gradeVal,
+        age: ageVal,
+        parentalPermissions: "{}"
+      };
+      appendSheetRecord("Users", createdObj);
+      syncUserToManagement_(createdObj, { loginId: loginId || targetId, status: status, pin: pinHashVal, password: passHashVal });
+      logActivity(adminUserId, "USER_MANAGEMENT_CREATE", "Created user " + targetId + " (" + role + ")", "admin", "VERIFIED");
+      return { success: true, user: sanitizeUser(createdObj, { loginId: loginId || targetId, status: status }) };
+    }
+  });
+}
+
+/**
+ * Admin: Sets ACTIVE or INACTIVE status on a user in Google Sheet `UserManagement`.
+ */
+function toggleUserActiveStatus(payload) {
+  return withScriptLock(function() {
+    const adminUserId = payload && payload.adminUserId ? String(payload.adminUserId) : "";
+    const auth = assertAdmin(adminUserId);
+    if (!auth.success) return auth;
+
+    const userId = payload && (payload.userId || payload.id) ? String(payload.userId || payload.id).trim() : "";
+    if (!userId) return { success: false, error: "MISSING_USER_ID" };
+
+    const syncState = syncUserManagementFromSheet_();
+    const mgmtByUserId = (syncState && syncState.mgmtByUserId) ? syncState.mgmtByUserId : {};
+    const users = (syncState && syncState.users) ? syncState.users : getSheetRecords("Users");
+    const targetUser = users.find(function(u) { return String(u.id) === userId; });
+    if (!targetUser) return { success: false, error: "USER_NOT_FOUND" };
+
+    const existingMgmt = mgmtByUserId[userId];
+    const currentStatus = existingMgmt ? normalizeUserStatus_(existingMgmt.status) : "ACTIVE";
+    const nextStatus = payload && payload.status ? normalizeUserStatus_(payload.status) : (currentStatus === "ACTIVE" ? "INACTIVE" : "ACTIVE");
+
+    if (userId === adminUserId && nextStatus === "INACTIVE") {
+      return { success: false, error: "CANNOT_DEACTIVATE_SELF" };
+    }
+
+    syncUserToManagement_(targetUser, { status: nextStatus });
+    logActivity(adminUserId, "USER_STATUS_CHANGE", "Set user " + userId + " status to " + nextStatus, "admin", "VERIFIED");
+    return { success: true, userId: userId, status: nextStatus };
+  });
 }
 
 // -------------------------------------------------------------------------
@@ -2181,6 +2646,7 @@ function updateStudentSecurity(payload) {
     if (newPassword) updates.passwordHash = hashSecret(newPassword);
 
     updateSheetRecord("Users", "id", studentId, updates);
+    syncUserToManagement_(Object.assign({}, student, updates));
     logActivity(parentUserId, "SECURITY_UPDATE", "Updated security credentials for student " + student.fullName, "security", "VERIFIED");
 
     return { success: true, message: "Security updated successfully." };
@@ -4025,6 +4491,7 @@ function signUpFamilyOnboarding(payload) {
       parentalPermissions: "{}"
     };
     appendSheetRecord("Users", parentUser);
+    syncUserToManagement_(parentUser, { status: "ACTIVE" });
 
     const provisionedChildren = [];
     for (let j = 0; j < childrenData.length; j++) {
@@ -4060,6 +4527,7 @@ function signUpFamilyOnboarding(payload) {
         parentalPermissions: JSON.stringify(mergedPerms)
       };
       appendSheetRecord("Users", childUser);
+      syncUserToManagement_(childUser, { status: "ACTIVE" });
       provisionedChildren.push(childUser);
 
       // Initialize baseline StudentGrowthProfiles row
@@ -4180,6 +4648,7 @@ function updateChildGovernance(payload) {
     }
 
     updateSheetRecord("Users", "id", studentId, sheetUpdates);
+    syncUserToManagement_(Object.assign({}, student, sheetUpdates));
     logActivity(parentUserId, "CHILD_GOVERNANCE_UPDATE", "Updated governance settings for student " + student.fullName, "governance", "VERIFIED");
 
     const users = getSheetRecords("Users");
@@ -5876,6 +6345,12 @@ if (typeof module !== "undefined" && module.exports) {
     getCurriculumCatalog,
     seedCurriculumCatalog,
     normalizeSubject,
-    CANONICAL_CURRICULUM_CATALOG
+    CANONICAL_CURRICULUM_CATALOG,
+    // Table 17 UserManagement Sheet Controls:
+    syncUserManagementFromSheet_,
+    syncUserToManagement_,
+    getUserManagementList,
+    saveUserAccount,
+    toggleUserActiveStatus
   };
 }
