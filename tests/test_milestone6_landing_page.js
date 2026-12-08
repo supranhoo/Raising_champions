@@ -183,7 +183,14 @@ describe('Tier 7: Milestone 6 Landing Page & Global Navigation (28 Tests)', () =
     }
 
     // Sync initial hidden classes from HTML
-    ['view-landing', 'view-dashboard', 'view-dailygk', 'view-pyqp', 'view-news', 'view-story', 'view-vault', 'view-parentview', 'view-admin', 'parentPinModal', 'adminPinModal', 'modal-family-onboarding'].forEach(id => {
+    [
+      'view-landing', 'view-dashboard', 'view-dailygk', 'view-pyqp', 'view-news',
+      'view-story', 'view-vault', 'view-parentview', 'view-admin',
+      'parentPinModal', 'adminPinModal', 'modal-family-onboarding',
+      'appNav', 'progressStrip', 'roleControl', 'landingLoginContainer',
+      'landingPortalShowcase', 'demoModeBanner', 'userBadge', 'authBtn',
+      'headerChildSelectorContainer', 'tab-admin', 'roleBtnAdmin'
+    ].forEach(id => {
       const tagMatch = htmlMarkup.match(new RegExp(`<[^>]+id=["']${id}["'][^>]*>`, 'i')) || htmlMarkup.match(new RegExp(`<[^>]+class=["'][^"']*["'][^>]*id=["']${id}["'][^>]*>`, 'i'));
       if (tagMatch && domElements[id]) {
         const classMatch = tagMatch[0].match(/class=["']([^"']*)["']/i);
@@ -274,7 +281,7 @@ describe('Tier 7: Milestone 6 Landing Page & Global Navigation (28 Tests)', () =
     vm.createContext(sandbox);
     vm.runInContext(scriptContent, sandbox);
 
-    test('M6-VM-01: Default startup without route hash activates #view-landing', () => {
+    test('M6-VM-01: Default startup without route hash activates #view-landing in unauthenticated login state', () => {
       sandbox.window.location.hash = '';
       if (typeof sandbox.window.onload === 'function') {
         sandbox.window.onload();
@@ -284,17 +291,38 @@ describe('Tier 7: Milestone 6 Landing Page & Global Navigation (28 Tests)', () =
       assert.ok(landing, '#view-landing must exist in DOM');
       assert.strictEqual(landing.classList.contains('hidden'), false, '#view-landing must NOT be hidden on startup without hash');
       assert.strictEqual(dashboard.classList.contains('hidden'), true, '#view-dashboard must be hidden on startup');
+      assert.strictEqual(sandbox.currentUser, null, 'currentUser must be null on unauthenticated startup');
+      assert.strictEqual(sandbox.isDemoMode, false, 'isDemoMode must be false on unauthenticated startup');
+      assert.strictEqual(domElements['landingLoginContainer'].classList.contains('hidden'), false, '#landingLoginContainer must be visible');
+      assert.strictEqual(domElements['landingPortalShowcase'].classList.contains('hidden'), true, '#landingPortalShowcase must be hidden');
+      assert.strictEqual(domElements['appNav'].classList.contains('hidden'), true, '#appNav must be hidden when unauthenticated');
+      assert.strictEqual(domElements['progressStrip'].classList.contains('hidden'), true, '#progressStrip must be hidden when unauthenticated');
+      assert.strictEqual(domElements['roleControl'].classList.contains('hidden'), true, '#roleControl must be hidden when unauthenticated');
+
+      // Unauthenticated navigation attempts stay blocked on #view-landing
+      sandbox.switchTab('dashboard');
+      assert.strictEqual(dashboard.classList.contains('hidden'), true, 'Unauthenticated switchTab("dashboard") must stay blocked');
+      assert.strictEqual(landing.classList.contains('hidden'), false, '#view-landing must remain visible');
+
+      sandbox.enterStudentPortal();
+      assert.strictEqual(dashboard.classList.contains('hidden'), true, 'Unauthenticated enterStudentPortal() must stay blocked');
+      assert.strictEqual(landing.classList.contains('hidden'), false, '#view-landing must remain visible');
+      assert.strictEqual(sandbox.currentUser, null, 'Unauthenticated enterStudentPortal() must not auto-create demo user');
     });
 
-    test('M6-VM-02: URL route hash #view-dashboard activates #view-dashboard and hides #view-landing', () => {
+    test('M6-VM-02: Explicit Demo Mode URL/tab route dashboard activates #view-dashboard and hides #view-landing', () => {
+      sandbox.enterDemoMode();
+      assert.strictEqual(sandbox.isDemoMode, true, 'Demo Mode must be active');
       sandbox.switchTab('dashboard');
       assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), true, '#view-landing must be hidden when dashboard active');
       assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false, '#view-dashboard must be visible when dashboard active');
     });
 
-    test('M6-VM-03: Student portal CTA button routes to #view-dashboard', () => {
+    test('M6-VM-03: Student portal CTA button in Demo Mode routes to #view-dashboard', () => {
+      sandbox.enterDemoMode();
       sandbox.switchTab('landing');
       assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false);
+      assert.strictEqual(domElements['landingPortalShowcase'].classList.contains('hidden'), false);
 
       sandbox.enterStudentPortal();
       assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), true);
@@ -345,7 +373,9 @@ describe('Tier 7: Milestone 6 Landing Page & Global Navigation (28 Tests)', () =
       assert.strictEqual(domElements['modal-family-onboarding'].classList.contains('hidden'), false, '#modal-family-onboarding must be revealed');
     });
 
-    test('M6-VM-09: returnToLanding() from inner views successfully returns to #view-landing', () => {
+    test('M6-VM-09: returnToLanding() from inner views returns to #view-landing and logoutUser() restores unauthenticated login state', () => {
+      sandbox.enterDemoMode();
+
       // Return from dashboard
       sandbox.switchTab('dashboard');
       assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false);
@@ -364,6 +394,17 @@ describe('Tier 7: Milestone 6 Landing Page & Global Navigation (28 Tests)', () =
       sandbox.returnToLanding();
       assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false);
       assert.strictEqual(domElements['view-admin'].classList.contains('hidden'), true);
+
+      // Sign out returns cleanly to unauthenticated login state
+      sandbox.logoutUser();
+      assert.strictEqual(sandbox.currentUser, null, 'currentUser must be null after logoutUser()');
+      assert.strictEqual(sandbox.isDemoMode, false, 'isDemoMode must be false after logoutUser()');
+      assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false, '#view-landing must be visible after logout');
+      assert.strictEqual(domElements['landingLoginContainer'].classList.contains('hidden'), false, '#landingLoginContainer must be visible after logout');
+      assert.strictEqual(domElements['landingPortalShowcase'].classList.contains('hidden'), true, '#landingPortalShowcase must be hidden after logout');
+      assert.strictEqual(domElements['appNav'].classList.contains('hidden'), true, '#appNav must be hidden after logout');
+      assert.strictEqual(domElements['progressStrip'].classList.contains('hidden'), true, '#progressStrip must be hidden after logout');
+      assert.strictEqual(domElements['roleControl'].classList.contains('hidden'), true, '#roleControl must be hidden after logout');
     });
   });
 

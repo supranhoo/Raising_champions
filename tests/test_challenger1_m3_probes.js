@@ -45,11 +45,14 @@ function createSandboxEnvironment() {
       disabled: false,
       classList: {
         _classes: new Set(['hidden']),
-        add: function(c) { this._classes.add(c); },
-        remove: function(c) { this._classes.delete(c); },
+        add: function(...cls) { cls.forEach(c => { if (c) this._classes.add(c); }); },
+        remove: function(...cls) { cls.forEach(c => { if (c) this._classes.delete(c); }); },
         contains: function(c) { return this._classes.has(c); },
         toggle: function(c) { if (this._classes.has(c)) this._classes.delete(c); else this._classes.add(c); }
       },
+      setAttribute: function(k, v) { this[k] = v; },
+      getAttribute: function(k) { return this[k]; },
+      removeAttribute: function(k) { delete this[k]; },
       style: {},
       getContext: () => ({
         clearRect: () => {}, save: () => {}, restore: () => {},
@@ -59,8 +62,11 @@ function createSandboxEnvironment() {
       focus: () => {},
       scrollIntoView: () => {},
       addEventListener: () => {},
+      removeEventListener: () => {},
       insertBefore: () => {},
       appendChild: function(c) { this.children = this.children || []; this.children.push(c); },
+      querySelectorAll: () => [],
+      querySelector: () => null,
       children: []
     };
   }
@@ -421,21 +427,29 @@ async function runProbes() {
     `viewAdminHidden=${probe2_7_viewAdminHidden}, role=${sandbox.currentRole}, pinPromptOpened=${probe2_7_pinPromptOpened}`
   );
 
-  // Probe 2.8: Calling logoutUser() completely purges session, resets currentUser to student, and revokes admin UI
+  // Probe 2.8: Calling logoutUser() completely purges session, resets state to unauthenticated, and revokes admin UI
   sandbox.logoutUser();
-  const probe2_8_studentUser = sandbox.currentUser && sandbox.currentUser.role === 'student';
-  const probe2_8_studentRole = sandbox.currentRole === 'divyank';
+  const probe2_8_userNull = sandbox.currentUser === null;
+  const probe2_8_roleNull = sandbox.currentRole === null;
+  const probe2_8_demoFalse = sandbox.isDemoMode === false;
   const probe2_8_tabAdminHidden = domElements['tab-admin'].classList.contains('hidden');
   const probe2_8_btnAdminHidden = domElements['roleBtnAdmin'].classList.contains('hidden');
+  const probe2_8_chromeHidden = domElements['appNav'].classList.contains('hidden') &&
+                                domElements['progressStrip'].classList.contains('hidden') &&
+                                domElements['roleControl'].classList.contains('hidden');
+  const probe2_8_loginVisible = !domElements['landingLoginContainer'].classList.contains('hidden');
 
   sandbox.renderAdminView();
   const probe2_8_authContainerHidden = domElements['adminAuthorizedContainer'].classList.contains('hidden');
   const probe2_8_unauthCardVisible = !domElements['adminUnauthorizedCard'].classList.contains('hidden');
+
+  sandbox.switchTab('admin');
+  const probe2_8_adminBlocked = domElements['view-admin'].classList.contains('hidden');
   record(
     'PROBE-ACT-08',
-    'logoutUser() purges session, resets currentUser to student, conceals #tab-admin, and enforces fail-closed renderAdminView',
-    probe2_8_studentUser && probe2_8_studentRole && probe2_8_tabAdminHidden && probe2_8_btnAdminHidden && probe2_8_authContainerHidden && probe2_8_unauthCardVisible,
-    `studentUser=${probe2_8_studentUser}, tabHidden=${probe2_8_tabAdminHidden}, authHidden=${probe2_8_authContainerHidden}`
+    'logoutUser() purges session to unauthenticated state, hides workspace chrome & #tab-admin, enforces fail-closed renderAdminView, and blocks switchTab("admin")',
+    probe2_8_userNull && probe2_8_roleNull && probe2_8_demoFalse && probe2_8_tabAdminHidden && probe2_8_btnAdminHidden && probe2_8_chromeHidden && probe2_8_loginVisible && probe2_8_authContainerHidden && probe2_8_unauthCardVisible && probe2_8_adminBlocked,
+    `userNull=${probe2_8_userNull}, roleNull=${probe2_8_roleNull}, demoFalse=${probe2_8_demoFalse}, tabHidden=${probe2_8_tabAdminHidden}, chromeHidden=${probe2_8_chromeHidden}, loginVisible=${probe2_8_loginVisible}, authHidden=${probe2_8_authContainerHidden}, adminBlocked=${probe2_8_adminBlocked}`
   );
 
   console.log('\n--- PROBE SET 3: Multi-Engine Contract Parity Probes ---');

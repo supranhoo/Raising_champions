@@ -151,6 +151,7 @@
     html { scroll-padding-top:24px; }
     body { font-size:15px; line-height:1.6; padding-bottom:0!important; }
     body .hidden, [hidden] { display:none!important; }
+    .role-control.hidden, .progress-strip.hidden, .app-nav.hidden { display: none !important; }
     body button, body input, body select, body textarea { font:inherit; }
     body button { font-weight:600; min-height:42px; box-shadow:none!important; transition:background-color .15s,color .15s; }
     body button:disabled { cursor:not-allowed; }
@@ -297,6 +298,7 @@
     @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none!important; transition:none!important; scroll-behavior:auto!important; } }
 
     body .brand-icon { width:18px; height:18px; flex-shrink:0; display:inline-block; vertical-align:middle; }
+    .hidden { display:none!important; }
     body .icon-button .brand-icon { width:16px; height:16px; }
     body main span { border-width:0!important; }
     body main [class~="bg-[#1C5682]"] :is(.text-white,[class~="text-[#F4F2EA]"]) { color:var(--white); }
@@ -549,7 +551,7 @@
         </a>
       </div>
       <div class="account-tools">
-        <div class="role-control" aria-label="Choose your space">
+        <div id="roleControl" class="role-control hidden" aria-label="Choose your space">
           <button onclick="setUserRole('divyank')" id="roleBtnDivyank" class="bg-[#09293D] text-white">Student</button>
           <button onclick="setUserRole('parent')" id="roleBtnParent" class="text-[#09293D]">Parent</button>
           <button onclick="setUserRole('admin')" id="roleBtnAdmin" class="hidden text-[#09293D]">Admin</button>
@@ -567,10 +569,10 @@
           </div>
         </div>
         <div id="authSessionContainer" class="account-session">
-          <button onclick="openFamilyOnboardingModal()" id="btnHeaderFamilyOnboarding" class="quiet-button font-bold text-[#F65800] border-b-2 border-[#F65800] hover:text-[#09293D] hover:border-[#09293D] transition" title="Register new family">
+          <button onclick="openFamilyOnboardingModal()" id="btnHeaderFamilyOnboarding" class="hidden quiet-button font-bold text-[#F65800] border-b-2 border-[#F65800] hover:text-[#09293D] hover:border-[#09293D] transition" title="Register new family">
             <span id="headerFamilyOnboardingLabel">Register Family</span>
           </button>
-          <button onclick="openAuthModal()" id="authBtn" class="quiet-button" title="Sign in or switch account"><span id="authLabel">Sign in</span></button>
+          <button onclick="openAuthModal()" id="authBtn" class="quiet-button hidden" title="Sign in or switch account"><span id="authLabel">Sign in</span></button>
           <div id="userBadge" class="hidden account-badge">
             <span id="userBadgeRole"></span>
             <span id="userBadgePairing" class="hidden"></span>
@@ -582,15 +584,15 @@
         </div>
       </div>
     </div>
-    <div class="progress-strip">
+    <div id="progressStrip" class="progress-strip hidden">
       <div class="progress-inner">
         <button onclick="openAvatarSelector()" class="profile-button" title="Choose your avatar">
           <span id="avatarContainer"><span id="activeAvatarIcon">🚀</span></span>
           <span><span class="strip-caption">Your learning journey</span><span id="commanderTitle">Star Cadet</span></span>
         </button>
-        <div class="wallet-stat"><span class="strip-caption">Focus coins</span><strong id="focusCoinsVal">340</strong></div>
-        <div class="level-stat"><div class="level-label"><span>Level <span id="currentLevelNum">3</span></span><span id="xpLabel">180/250 XP</span></div><div class="xp-track"><div id="xpProgressBar" style="width:68%"></div></div></div>
-        <div id="streakCounter" class="streak-stat">5 day streak</div>
+        <div class="wallet-stat"><span class="strip-caption">Focus coins</span><strong id="focusCoinsVal">0</strong></div>
+        <div class="level-stat"><div class="level-label"><span>Level <span id="currentLevelNum">1</span></span><span id="xpLabel">0/250 XP</span></div><div class="xp-track"><div id="xpProgressBar" style="width:0%"></div></div></div>
+        <div id="streakCounter" class="streak-stat">0 day streak</div>
         <div class="strip-actions"><button onclick="openSpinModal()" class="quiet-button">Daily crate <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 93.9700 93.9700" aria-hidden="true" focusable="false" class="brand-icon">
 
 <path fill="currentColor" fill-rule="nonzero" d="M33.76 4 L60.22 30.45 L76.74 46.98 L33.75 89.97 L17.23 73.44 L43.69 46.98 L17.24 20.53 Z"/>
@@ -598,7 +600,7 @@
       </div>
     </div>
   </header>
-  <nav class="app-nav" aria-label="Main navigation">
+  <nav id="appNav" class="app-nav hidden" aria-label="Main navigation">
     <div class="nav-inner">
       <button onclick="returnToLanding()" id="tab-landing" aria-current="page" class="tab-btn bg-[#09293D] text-white border-b-2 border-[#F65800]" title="Return to Home">🏠 Home</button>
       <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn">🎯 My Cockpit</button>
@@ -614,7 +616,7 @@
 
   <!-- Main Viewport -->
   <main id="main-content" tabindex="-1" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 space-y-6">
-    <div class="page-intro">
+    <div id="pageIntroBanner" class="page-intro hidden">
       <div><p id="pageEyebrow" class="eyebrow">YOUR DAILY OVERVIEW</p><h1 id="pageTitle">Small steps. Real progress.</h1><p id="pageDescription">Make time to focus, build a habit and discover something new.</p></div>
       <div class="intro-note"><span class="eyebrow" id="connectionMode">YOUR LEARNING SPACE</span><span id="todayDate"></span></div>
     </div>
@@ -623,7 +625,65 @@
     <!-- VIEW 0: DEDICATED BRANDED LANDING PAGE PORTAL (#view-landing)              -->
     <!-- ========================================================================= -->
     <section id="view-landing" class="tab-view space-y-8" aria-label="Zoptro Kids Mission Control Landing Portal">
-      
+
+      <!-- Unified Startup Login Container (Visible by default when unauthenticated) -->
+      <div id="landingLoginContainer" class="min-h-[68vh] flex items-center justify-center py-4">
+        <div id="landingLoginCard" class="w-full max-w-md mx-auto bg-white border-2 border-[#09293D] border-t-4 border-t-[#F65800] rounded-none p-6 md:p-8 space-y-5 font-sans">
+          <div class="space-y-1.5 border-b border-[#DED9D3] pb-4">
+            <div class="text-xs font-display font-bold uppercase tracking-wider text-[#F65800]">ZOPTRO KIDS SIGN IN</div>
+            <h2 id="landingLoginTitle" class="text-2xl font-bold font-display text-[#09293D]">Welcome back</h2>
+            <p id="landingLoginSubtitle" class="text-xs text-[#666D57] font-sans">Sign in with your Student, Parent, or Admin account to continue.</p>
+          </div>
+
+          <div id="landingLoginError" role="alert" class="hidden p-3 bg-[#F9F8F3] border border-[#D80707] text-[#D80707] text-xs font-bold rounded-none"></div>
+
+          <form id="landingLoginForm" onsubmit="event.preventDefault(); submitUnifiedLogin();" class="space-y-4 text-xs">
+            <div>
+              <label for="landingLoginRole" class="block text-xs uppercase font-bold text-[#666D57] mb-1">Account Type</label>
+              <select id="landingLoginRole" onchange="onLandingLoginRoleChange()" class="w-full bg-[#F9F8F3] border border-[#DED9D3] rounded-none px-3 py-2.5 text-[#09293D] font-bold focus:outline-none focus:border-[#09293D]">
+                <option value="">All Roles (Auto-Detect)</option>
+                <option value="student">Student</option>
+                <option value="parent">Parent</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label for="landingLoginIdentifier" class="block text-xs uppercase font-bold text-[#666D57] mb-1">Email, Full Name, or User ID</label>
+              <input type="text" id="landingLoginIdentifier" autocomplete="username" placeholder="Enter your email, name, or ID" value="" class="w-full bg-[#F9F8F3] border border-[#DED9D3] rounded-none px-3 py-2.5 text-[#09293D] focus:outline-none focus:border-[#09293D]">
+            </div>
+            <div>
+              <label for="landingLoginSecret" id="landingLoginSecretLabel" class="block text-xs uppercase font-bold text-[#666D57] mb-1">PIN or Password</label>
+              <input type="password" id="landingLoginSecret" autocomplete="current-password" placeholder="Enter your 4+ digit PIN or password" value="" class="w-full bg-[#F9F8F3] border border-[#DED9D3] rounded-none px-3 py-2.5 text-[#09293D] focus:outline-none focus:border-[#09293D]">
+            </div>
+            <button type="submit" id="landingLoginSubmitBtn" class="w-full py-3 bg-[#F65800] hover:bg-[#09293D] text-white font-bold font-sans text-xs uppercase tracking-wider rounded-none border border-[#09293D] transition cursor-pointer">
+              Sign In →
+            </button>
+          </form>
+
+          <div class="pt-4 border-t border-[#DED9D3] space-y-2.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[#666D57]">New to Zoptro Kids?</div>
+            <button type="button" id="landingBtnFamilyOnboarding" onclick="openFamilyOnboardingModal()" class="w-full py-2.5 bg-[#09293D] hover:bg-[#1C5682] text-white font-bold font-sans text-xs uppercase tracking-wider rounded-none border border-[#09293D] transition cursor-pointer">
+              Register New Family →
+            </button>
+            <button type="button" id="landingBtnDemoMode" onclick="enterDemoMode()" class="w-full py-2.5 bg-[#F4F2EA] hover:bg-[#D9E6EB] text-[#09293D] font-bold font-sans text-xs uppercase tracking-wider rounded-none border border-[#09293D] transition cursor-pointer">
+              Continue as Demo User →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Portal Showcase (Hidden on unauthenticated startup; visible in Demo Mode or authenticated Home) -->
+      <div id="landingPortalShowcase" class="hidden space-y-8">
+        <div id="demoModeBanner" class="hidden bg-[#FFFBE8] border-2 border-[#09293D] border-l-4 border-l-[#F65800] rounded-none p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 font-sans">
+          <div class="space-y-0.5">
+            <div class="text-xs font-display font-bold uppercase tracking-wider text-[#F65800]">DEMO USER MODE ACTIVE</div>
+            <p class="text-xs text-[#09293D]">You are exploring Zoptro Kids with sample family profiles. Exit demo mode to sign in with your own account.</p>
+          </div>
+          <button type="button" id="btnExitDemoMode" onclick="logoutUser()" class="px-4 py-2 bg-[#09293D] hover:bg-[#F65800] text-white font-bold font-sans text-xs uppercase tracking-wider rounded-none border border-[#09293D] transition cursor-pointer whitespace-nowrap">
+            Exit Demo &amp; Sign In
+          </button>
+        </div>
+
       <!-- Hero Section -->
       <div id="landingHero" class="bg-[#09293D] border-l-4 border-[#F65800] rounded-none p-6 md:p-8 text-white relative overflow-hidden">
         <div class="relative z-10 space-y-3">
@@ -754,7 +814,7 @@
               <li class="flex items-center gap-1.5 font-medium"><span class="text-[#F65800] font-bold">✔</span> Instant Session Activation</li>
             </ul>
           </div>
-          <button id="landingBtnFamilyOnboarding" onclick="openFamilyOnboardingModal()" class="w-full py-3 bg-[#1C5682] hover:bg-[#09293D] text-white font-bold font-sans text-xs uppercase tracking-wider rounded-none border border-[#09293D] transition shadow-none cursor-pointer flex items-center justify-center space-x-2">
+          <button id="showcaseBtnFamilyOnboarding" onclick="openFamilyOnboardingModal()" class="w-full py-3 bg-[#1C5682] hover:bg-[#09293D] text-white font-bold font-sans text-xs uppercase tracking-wider rounded-none border border-[#09293D] transition shadow-none cursor-pointer flex items-center justify-center space-x-2">
             <span>Register New Family →</span>
           </button>
         </div>
@@ -775,6 +835,7 @@
           <div class="text-xs font-display font-bold text-[#09293D] uppercase tracking-wider">Family Synergy</div>
           <p class="text-xs text-[#666D57] font-sans">Two-way quest approvals and reward escrow redemptions fostering collaborative habits.</p>
         </div>
+      </div>
       </div>
     </section>
 
@@ -3055,6 +3116,7 @@
           <select id="signInRole" onchange="toggleSignInRoleView()" class="w-full bg-[#F9F8F3] border border-[#DED9D3] rounded-none px-3 py-2 text-[#09293D] font-bold focus:outline-none focus:border-[#09293D]">
             <option value="student">Student (Commander Divyank)</option>
             <option value="parent">Parent (Colonel Rajesh)</option>
+            <option value="admin">Admin (Super Admin)</option>
           </select>
         </div>
 
@@ -4967,8 +5029,15 @@ const BrowserMockBackend = {
     const identifier = payload && payload.identifier ? String(payload.identifier).trim() : '';
     const pinOrPassword = payload && (payload.pinOrPassword || payload.secret) ? String(payload.pinOrPassword || payload.secret).trim() : '';
     const role = payload && payload.role ? String(payload.role).trim().toLowerCase() : '';
+    const identLower = identifier.toLowerCase();
 
-    if (identifier.toLowerCase().includes('admin') || role === 'admin') {
+    if (
+      role === 'admin' ||
+      identLower.includes('admin') ||
+      identLower === 'u_adm_demo' ||
+      identLower === 'admin@zoptro.local' ||
+      identLower === 'super admin'
+    ) {
       this._ensureAdminSeed();
     }
 
@@ -4980,8 +5049,8 @@ const BrowserMockBackend = {
     const secretHash = _zoptroHashSecret(pinOrPassword);
 
     const match = users.find(u => {
-      const mEmail = String(u.email).toLowerCase() === identifier.toLowerCase();
-      const mName = String(u.fullName).toLowerCase() === identifier.toLowerCase();
+      const mEmail = Boolean(u.email) && String(u.email).trim().toLowerCase() === identLower;
+      const mName = Boolean(u.fullName) && String(u.fullName).trim().toLowerCase() === identLower;
       const mId = String(u.id) === identifier;
       const roleMatches = !role || String(u.role).toLowerCase() === role;
       return (mEmail || mName || mId) && roleMatches;
@@ -4994,11 +5063,13 @@ const BrowserMockBackend = {
     }
     let validCred = (Boolean(match.pinHash) && String(match.pinHash) === secretHash) ||
                     (Boolean(match.passwordHash) && String(match.passwordHash) === secretHash);
-    if (!validCred && match.id === 'u_stu_demo') {
-      validCred = (secretHash === _zoptroHashSecret('1234')) || (secretHash === _zoptroHashSecret('4321'));
+    if (!validCred && String(match.id) === 'u_stu_demo' && String(match.pinHash) === _zoptroHashSecret('1234')) {
+      validCred = (secretHash === _zoptroHashSecret('4321'));
     }
-    if (!validCred && (match.id === 'u_adm_demo' || String(match.role).toLowerCase() === 'admin')) {
-      validCred = (secretHash === _zoptroHashSecret('9999')) || (secretHash === _zoptroHashSecret('adminPass123'));
+    if (!validCred && String(match.id) === 'u_adm_demo') {
+      validCred = (secretHash === _zoptroHashSecret('9999')) ||
+                  (secretHash === _zoptroHashSecret('adminPass123')) ||
+                  (secretHash === _zoptroHashSecret('admin123'));
     }
 
     if (!validCred) {
@@ -5046,8 +5117,8 @@ const BrowserMockBackend = {
 
     const inputHash = _zoptroHashSecret(pin);
     let valid = (String(user.pinHash) === inputHash) || (String(user.passwordHash) === inputHash);
-    if (!valid && user.id === 'u_stu_demo') {
-      valid = (inputHash === _zoptroHashSecret('1234')) || (inputHash === _zoptroHashSecret('4321'));
+    if (!valid && user.id === 'u_stu_demo' && String(user.pinHash) === _zoptroHashSecret('1234')) {
+      valid = (inputHash === _zoptroHashSecret('4321'));
     }
     if (!valid && user.id === 'u_adm_demo') {
       valid = (inputHash === _zoptroHashSecret('9999')) || (inputHash === _zoptroHashSecret('adminPass123'));
@@ -8340,8 +8411,9 @@ const ZoptroApiClient = {
     // ==========================================
     // 1-TO-N MULTI-CHILD STATE MODEL (M3)
     // ==========================================
-    var activeChildId = 'u_stu_demo';
+    var activeChildId = null;
     var linkedChildren = [];
+    var isDemoMode = false;
     var verificationQueueFilter = 'all'; // 'all' | 'active'
 
     const DEFAULT_STUDENT_PROFILES = [
@@ -8449,15 +8521,15 @@ const ZoptroApiClient = {
     // AUTHENTICATION & APPLICATION STATE (M3)
     // ==========================================
     const AUTH_STORAGE_KEY = 'zoptro_auth_session';
-    var currentUser = Object.assign({}, DEFAULT_STUDENT_PROFILES[0]);
+    var currentUser = null;
 
-    var currentRole = 'divyank';
-    var focusCoins = 340;
-    var commanderXP = 680;
-    var currentStreak = 5;
+    var currentRole = null;
+    var focusCoins = 0;
+    var commanderXP = 0;
+    var currentStreak = 0;
     var currentAvatar = '🚀';
 
-    let habitsList = [
+    const DEFAULT_DEMO_HABITS = [
       { id: 'h_1', title: 'Neat Uniform & Shoes Placed After School', points: 15, icon: '👟', completed: true, status: 'APPROVED' },
       { id: 'h_2', title: 'Lunch Box & Bottle Placed in Kitchen Sink', points: 15, icon: '🍱', completed: true, status: 'APPROVED' },
       { id: 'h_3', title: 'Study Block 1: Homework Sprint Finished', points: 25, icon: '📝', completed: true, status: 'APPROVED' },
@@ -8466,6 +8538,100 @@ const ZoptroApiClient = {
       { id: 'h_6', title: 'School Bag Packed for Tomorrow via Timetable', points: 15, icon: '🎒', completed: false, status: 'AVAILABLE' },
       { id: 'h_7', title: 'Bedtime Target Met by 9:15 PM', points: 15, icon: '🌙', completed: false, status: 'AVAILABLE' }
     ];
+    let habitsList = [];
+
+    function isAuthenticatedSession() {
+      return Boolean(currentUser && currentUser.id && !isDemoMode);
+    }
+
+    function isActiveWorkspaceSession() {
+      return Boolean((currentUser && currentUser.id) || isDemoMode);
+    }
+
+    function updateWorkspaceChrome() {
+      const active = isActiveWorkspaceSession();
+      const appNav = document.getElementById('appNav');
+      const progressStrip = document.getElementById('progressStrip');
+      const roleControl = document.getElementById('roleControl');
+      const userBadge = document.getElementById('userBadge');
+      const headerChildSelector = document.getElementById('headerChildSelectorContainer');
+      const authBtn = document.getElementById('authBtn');
+      const tabAdmin = document.getElementById('tab-admin');
+      const roleBtnAdmin = document.getElementById('roleBtnAdmin');
+      const headerOnboardingBtn = document.getElementById('btnHeaderFamilyOnboarding');
+      const pageIntroBanner = document.getElementById('pageIntroBanner');
+      const demoBanner = document.getElementById('demoModeBanner');
+      const loginContainer = document.getElementById('landingLoginContainer');
+      const portalShowcase = document.getElementById('landingPortalShowcase');
+      const badgeRole = document.getElementById('userBadgeRole');
+      const connMode = document.getElementById('connectionMode');
+      const isGas = (typeof google !== 'undefined' && google.script && google.script.run);
+
+      if (!active) {
+        if (appNav) appNav.classList.add('hidden');
+        if (progressStrip) progressStrip.classList.add('hidden');
+        if (roleControl) roleControl.classList.add('hidden');
+        if (userBadge) userBadge.classList.add('hidden');
+        if (headerChildSelector) {
+          headerChildSelector.classList.add('hidden');
+          headerChildSelector.classList.remove('flex');
+        }
+        if (authBtn) authBtn.classList.add('hidden');
+        if (headerOnboardingBtn) headerOnboardingBtn.classList.add('hidden');
+        if (pageIntroBanner) pageIntroBanner.classList.add('hidden');
+        if (tabAdmin) tabAdmin.classList.add('hidden');
+        if (roleBtnAdmin) roleBtnAdmin.classList.add('hidden');
+        if (demoBanner) demoBanner.classList.add('hidden');
+        if (portalShowcase) portalShowcase.classList.add('hidden');
+        if (loginContainer) loginContainer.classList.remove('hidden');
+        if (connMode) connMode.textContent = isGas ? 'YOUR LEARNING SPACE' : 'SIGN IN';
+        return;
+      }
+
+      if (appNav) appNav.classList.remove('hidden');
+      if (progressStrip) progressStrip.classList.remove('hidden');
+      if (roleControl) roleControl.classList.remove('hidden');
+      if (authBtn) authBtn.classList.remove('hidden');
+      if (headerOnboardingBtn) headerOnboardingBtn.classList.remove('hidden');
+      if (pageIntroBanner) pageIntroBanner.classList.remove('hidden');
+      if (userBadge) userBadge.classList.remove('hidden');
+      if (loginContainer) loginContainer.classList.add('hidden');
+      if (portalShowcase) portalShowcase.classList.remove('hidden');
+
+      if (demoBanner) {
+        if (isDemoMode) demoBanner.classList.remove('hidden');
+        else demoBanner.classList.add('hidden');
+      }
+
+      const isAdminUser = Boolean(currentUser && currentUser.role === 'admin');
+      if (tabAdmin) {
+        if (isAdminUser) tabAdmin.classList.remove('hidden');
+        else tabAdmin.classList.add('hidden');
+      }
+      if (roleBtnAdmin) {
+        if (isAdminUser) roleBtnAdmin.classList.remove('hidden');
+        else roleBtnAdmin.classList.add('hidden');
+      }
+
+      if (headerChildSelector) {
+        if (currentUser && (currentUser.role === 'parent' || currentUser.role === 'admin')) {
+          headerChildSelector.classList.remove('hidden');
+          headerChildSelector.classList.add('flex');
+        } else {
+          headerChildSelector.classList.add('hidden');
+          headerChildSelector.classList.remove('flex');
+        }
+      }
+
+      if (badgeRole && currentUser) {
+        const baseName = (currentUser.fullName || 'User').replace(/^Commander /, '');
+        badgeRole.innerText = isDemoMode ? (baseName + ' (Demo)') : baseName;
+      }
+
+      if (connMode) {
+        connMode.textContent = isGas ? 'YOUR LEARNING SPACE' : (isDemoMode ? 'DEMO MODE' : 'SIGNED IN');
+      }
+    }
 
     const weeklySchedule = [
       { day: 'Mon', b1: 'Math Tables & Diary HW', b2: 'English Reading Aloud', icon: '📐' },
@@ -8479,13 +8645,17 @@ const ZoptroApiClient = {
 
     // Auth & Session Persistence
     function loadAuthSession() {
+      let restored = false;
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
           const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
           if (raw) {
             const parsed = JSON.parse(raw);
-            if (parsed && parsed.user) {
+            const isLegacyAdminCache = Boolean(parsed && !parsed.authVersion && String(parsed.token || '').startsWith('tok_admin_'));
+            if (parsed && !isLegacyAdminCache && parsed.user && parsed.user.id) {
+              restored = true;
               currentUser = parsed.user;
+              isDemoMode = Boolean(parsed.isDemoMode || parsed.user.isDemo);
               if (parsed.activeChildId) activeChildId = parsed.activeChildId;
               if (Array.isArray(parsed.linkedChildren) && parsed.linkedChildren.length > 0) {
                 linkedChildren = parsed.linkedChildren;
@@ -8493,9 +8663,10 @@ const ZoptroApiClient = {
               if (currentUser.role === 'student' && currentUser.id) {
                 activeChildId = currentUser.id;
               }
-              if (currentUser.coins !== undefined) focusCoins = Number(currentUser.coins) || focusCoins;
-              if (currentUser.xp !== undefined) commanderXP = Number(currentUser.xp) || commanderXP;
-              if (currentUser.streak !== undefined) currentStreak = Number(currentUser.streak) || currentStreak;
+              focusCoins = (currentUser.coins !== undefined) ? (Number(currentUser.coins) || 0) : 0;
+              commanderXP = (currentUser.xp !== undefined) ? (Number(currentUser.xp) || 0) : 0;
+              currentStreak = (currentUser.streak !== undefined) ? (Number(currentUser.streak) || 0) : 0;
+              currentAvatar = currentUser.avatar || (currentUser.id === 'u_stu_priya' ? '🔬' : '🚀');
               if (currentUser.role === 'admin') {
                 activateAdminRole();
               } else if (currentUser.role === 'parent') {
@@ -8503,15 +8674,47 @@ const ZoptroApiClient = {
               } else {
                 activateStudentRole();
               }
+            } else if (isLegacyAdminCache) {
+              window.localStorage.removeItem(AUTH_STORAGE_KEY);
             }
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        restored = false;
+      }
+      if (!restored) {
+        currentUser = null;
+        currentRole = null;
+        isDemoMode = false;
+        linkedChildren = [];
+        activeChildId = null;
+        habitsList = [];
+        focusCoins = 0;
+        commanderXP = 0;
+        currentStreak = 0;
+        currentAvatar = '🚀';
+      }
       updateAuthUI();
     }
 
     function saveAuthSession(user, token, children) {
+      const prevUserId = currentUser ? currentUser.id : null;
+      const wasDemo = Boolean(isDemoMode || (currentUser && currentUser.isDemo));
       currentUser = user;
+      if (user && !user.isDemo) {
+        isDemoMode = false;
+      } else if (user && user.isDemo) {
+        isDemoMode = true;
+      }
+      if (user && !user.isDemo && !children && (wasDemo || prevUserId !== user.id)) {
+        if (user.role === 'student') {
+          linkedChildren = [user];
+          activeChildId = user.id;
+        } else {
+          linkedChildren = [];
+          activeChildId = null;
+        }
+      }
       if (user && user.role === 'student' && user.id) {
         activeChildId = user.id;
       }
@@ -8523,9 +8726,19 @@ const ZoptroApiClient = {
       }
       try {
         if (typeof window !== 'undefined' && window.localStorage) {
+          let existingToken = '';
+          try {
+            const prevRaw = window.localStorage.getItem(AUTH_STORAGE_KEY);
+            if (prevRaw) {
+              const prevParsed = JSON.parse(prevRaw);
+              if (prevParsed && prevParsed.token) existingToken = prevParsed.token;
+            }
+          } catch (ignore) {}
           window.localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({
-            token: token || ('tok_' + user.id + '_' + Date.now()),
+            authVersion: 2,
+            token: token || existingToken || ('tok_' + (user ? user.id : 'user') + '_' + Date.now()),
             user: user,
+            isDemoMode: Boolean(isDemoMode),
             activeChildId: activeChildId,
             linkedChildren: linkedChildren
           }));
@@ -8540,15 +8753,19 @@ const ZoptroApiClient = {
           window.localStorage.removeItem(AUTH_STORAGE_KEY);
         }
       } catch (e) {}
-      linkedChildren = DEFAULT_STUDENT_PROFILES.slice();
-      activeChildId = DEFAULT_STUDENT_PROFILES[0].id;
-      currentUser = Object.assign({}, DEFAULT_STUDENT_PROFILES[0]);
-      focusCoins = Number(currentUser.coins) || 340;
-      commanderXP = Number(currentUser.xp) || 680;
-      currentStreak = Number(currentUser.streak) || 5;
-      currentAvatar = currentUser.avatar || '🚀';
+      currentUser = null;
+      currentRole = null;
+      isDemoMode = false;
+      linkedChildren = [];
+      activeChildId = null;
+      habitsList = [];
+      focusCoins = 0;
+      commanderXP = 0;
+      currentStreak = 0;
+      currentAvatar = '🚀';
       isNewsLoaded = false;
       updateAuthUI();
+      if (typeof updateGamificationUI === 'function') updateGamificationUI();
     }
 
     function updateAuthUI() {
@@ -8557,14 +8774,12 @@ const ZoptroApiClient = {
       const badgePairing = document.getElementById('userBadgePairing');
       const authLabel = document.getElementById('authLabel');
       const parentPairingCodeDisplay = document.getElementById('parentPairingCodeDisplay');
-      const tabAdmin = document.getElementById('tab-admin');
-      const roleBtnAdmin = document.getElementById('roleBtnAdmin');
-      const headerChildSelector = document.getElementById('headerChildSelectorContainer');
 
       if (currentUser && currentUser.id) {
         if (badge) badge.classList.remove('hidden');
         if (badgeRole) {
-          badgeRole.innerText = (currentUser.fullName || 'User').replace(/^Commander /, '');
+          const baseName = (currentUser.fullName || 'User').replace(/^Commander /, '');
+          badgeRole.innerText = isDemoMode ? (baseName + ' (Demo)') : baseName;
         }
         if (badgePairing) {
           if (currentUser.role === 'parent' && currentUser.pairingCode) {
@@ -8575,30 +8790,21 @@ const ZoptroApiClient = {
           }
         }
         if (authLabel) authLabel.innerText = 'Switch account';
-      }
-
-      if (currentUser && currentUser.role === 'admin') {
-        if (tabAdmin) tabAdmin.classList.remove('hidden');
-        if (roleBtnAdmin) roleBtnAdmin.classList.remove('hidden');
       } else {
-        if (tabAdmin) tabAdmin.classList.add('hidden');
-        if (roleBtnAdmin) roleBtnAdmin.classList.add('hidden');
-      }
-
-      if (headerChildSelector) {
-        if (currentUser && (currentUser.role === 'parent' || currentUser.role === 'admin')) {
-          headerChildSelector.classList.remove('hidden');
-          headerChildSelector.classList.add('flex');
-        } else {
-          headerChildSelector.classList.add('hidden');
-          headerChildSelector.classList.remove('flex');
-        }
+        if (badge) badge.classList.add('hidden');
+        if (badgeRole) badgeRole.innerText = '';
+        if (badgePairing) badgePairing.classList.add('hidden');
+        if (authLabel) authLabel.innerText = 'Sign in';
       }
 
       if (parentPairingCodeDisplay) {
-        const code = (currentUser && currentUser.role === 'parent' && currentUser.pairingCode) ? currentUser.pairingCode : 'ZOP360';
+        const code = (currentUser && currentUser.role === 'parent' && currentUser.pairingCode)
+          ? currentUser.pairingCode
+          : (isDemoMode ? 'ZOP360' : '------');
         parentPairingCodeDisplay.innerText = code;
       }
+
+      updateWorkspaceChrome();
     }
 
     function openAuthModal() {
@@ -8704,10 +8910,34 @@ const ZoptroApiClient = {
       renderStudentProfilePicker();
     }
 
+    function enterDemoMode() {
+      playSound('coin');
+      isDemoMode = true;
+      const demoStudent = Object.assign({}, DEFAULT_STUDENT_PROFILES[0], { isDemo: true });
+      currentUser = demoStudent;
+      currentRole = 'divyank';
+      linkedChildren = DEFAULT_STUDENT_PROFILES.slice();
+      activeChildId = demoStudent.id;
+      focusCoins = Number(demoStudent.coins) || 340;
+      commanderXP = Number(demoStudent.xp) || 680;
+      currentStreak = Number(demoStudent.streak) || 5;
+      currentAvatar = demoStudent.avatar || '🚀';
+      habitsList = DEFAULT_DEMO_HABITS.map(function(h) { return Object.assign({}, h); });
+      updateAuthUI();
+      updateGamificationUI();
+      renderHabits();
+      loadStudentQuestsAndHUD(demoStudent.id);
+      switchTab('landing');
+    }
+
     function loginGuestDemo() {
       playSound('coin');
-      const demoStudent = Object.assign({}, DEFAULT_STUDENT_PROFILES[0]);
+      isDemoMode = true;
+      const demoStudent = Object.assign({}, DEFAULT_STUDENT_PROFILES[0], { isDemo: true });
       currentUser = Object.assign({}, demoStudent);
+      linkedChildren = DEFAULT_STUDENT_PROFILES.slice();
+      activeChildId = demoStudent.id;
+      habitsList = DEFAULT_DEMO_HABITS.map(function(h) { return Object.assign({}, h); });
       saveAuthSession(demoStudent, 'tok_guest_' + Date.now());
       closeAuthModal();
       activateStudentRole();
@@ -8724,12 +8954,14 @@ const ZoptroApiClient = {
         users = DEFAULT_STUDENT_PROFILES;
       }
       const hashed = (typeof _zoptroHashSecret === 'function') ? _zoptroHashSecret(pin) : null;
+      const seedPinHash = (typeof _zoptroHashSecret === 'function') ? _zoptroHashSecret('1234') : null;
       return users.find(function(u) {
+        const isSeedDemo = (u.id === 'u_stu_demo' && (!u.pinHash || (seedPinHash && String(u.pinHash) === seedPinHash)));
         return String(u.role).toLowerCase() === 'student' &&
-               ((hashed && String(u.pinHash) === hashed) || 
-                String(u.pin) === pin || 
-                (u.id === 'u_stu_demo' && (pin === '1234' || pin === '4321')) ||
-                (u.id === 'u_stu_priya' && pin === '5678'));
+               ((hashed && String(u.pinHash) === hashed) ||
+                String(u.pin) === pin ||
+                (isSeedDemo && (pin === '1234' || pin === '4321')) ||
+                (u.id === 'u_stu_priya' && !u.pinHash && pin === '5678'));
       });
     }
 
@@ -8744,11 +8976,114 @@ const ZoptroApiClient = {
           const av = document.getElementById('activeAvatarIcon');
           if (av) av.innerText = currentAvatar;
         }
-        if (data && data.habits && data.habits.length > 0) {
+        if (data && Array.isArray(data.habits)) {
           habitsList = data.habits;
           renderHabits();
         }
         updateGamificationUI();
+      });
+    }
+
+    function onLandingLoginRoleChange() {
+      const roleEl = document.getElementById('landingLoginRole');
+      const secretLabel = document.getElementById('landingLoginSecretLabel');
+      const secretInput = document.getElementById('landingLoginSecret');
+      const idInput = document.getElementById('landingLoginIdentifier');
+      const errEl = document.getElementById('landingLoginError');
+      if (errEl) errEl.classList.add('hidden');
+      const role = roleEl ? roleEl.value : '';
+      if (role === 'student') {
+        if (idInput) idInput.placeholder = 'Student Name or User ID';
+        if (secretLabel) secretLabel.innerText = 'Student PIN';
+        if (secretInput) secretInput.placeholder = '4+ Digit PIN';
+      } else if (role === 'parent') {
+        if (idInput) idInput.placeholder = 'Parent Email or Full Name';
+        if (secretLabel) secretLabel.innerText = 'Parent PIN or Password';
+        if (secretInput) secretInput.placeholder = 'PIN or Password';
+      } else if (role === 'admin') {
+        if (idInput) idInput.placeholder = 'Admin Email, Name, or ID';
+        if (secretLabel) secretLabel.innerText = 'Admin PIN or Password';
+        if (secretInput) secretInput.placeholder = 'Admin PIN or Password';
+      } else {
+        if (idInput) idInput.placeholder = 'Email, Full Name, or User ID';
+        if (secretLabel) secretLabel.innerText = 'PIN or Password';
+        if (secretInput) secretInput.placeholder = '4+ Digit PIN or Password';
+      }
+    }
+
+    function submitUnifiedLogin() {
+      const roleEl = document.getElementById('landingLoginRole');
+      const idEl = document.getElementById('landingLoginIdentifier');
+      const secEl = document.getElementById('landingLoginSecret');
+      const errEl = document.getElementById('landingLoginError');
+
+      const role = roleEl ? roleEl.value.trim().toLowerCase() : '';
+      let identifier = idEl ? idEl.value.trim() : '';
+      const secret = secEl ? secEl.value.trim() : '';
+
+      if (errEl) {
+        errEl.innerText = '';
+        errEl.classList.add('hidden');
+      }
+
+      if (!identifier && secret && role === 'student') {
+        const matched = findStudentByPin(secret);
+        if (matched) {
+          identifier = matched.fullName;
+        }
+      }
+
+      if (!identifier || !secret) {
+        if (errEl) {
+          errEl.innerText = 'Please enter your account identifier and PIN or password.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      if (typeof ZoptroApiClient === 'undefined') return;
+      ZoptroApiClient.loginUser({
+        identifier: identifier,
+        pinOrPassword: secret,
+        role: role
+      }).then(function(res) {
+        if (res && res.success && res.user) {
+          playSound('correct');
+          if (idEl) idEl.value = '';
+          if (secEl) secEl.value = '';
+          if (errEl) {
+            errEl.innerText = '';
+            errEl.classList.add('hidden');
+          }
+          isDemoMode = false;
+          habitsList = [];
+          isNewsLoaded = false;
+          linkedChildren = (res.user.role === 'student') ? [res.user] : [];
+          activeChildId = (res.user.role === 'student') ? res.user.id : null;
+          saveAuthSession(res.user, res.token);
+          if (res.user.role === 'admin') {
+            activateAdminRole();
+          } else if (res.user.role === 'parent') {
+            activateParentRole();
+          } else {
+            activeChildId = res.user.id;
+            linkedChildren = [res.user];
+            activateStudentRole();
+            loadStudentQuestsAndHUD(res.user.id);
+          }
+        } else {
+          playSound('wrong');
+          if (errEl) {
+            errEl.innerText = (res && res.error) ? res.error : 'Invalid login credentials.';
+            errEl.classList.remove('hidden');
+          }
+        }
+      }).catch(function(err) {
+        playSound('wrong');
+        if (errEl) {
+          errEl.innerText = (err && err.message) ? err.message : 'Unable to sign in right now.';
+          errEl.classList.remove('hidden');
+        }
       });
     }
 
@@ -8784,6 +9119,11 @@ const ZoptroApiClient = {
       }).then(function(res) {
         if (res && res.success) {
           playSound('correct');
+          isDemoMode = false;
+          habitsList = [];
+          isNewsLoaded = false;
+          linkedChildren = (res.user.role === 'student') ? [res.user] : [];
+          activeChildId = (res.user.role === 'student') ? res.user.id : null;
           saveAuthSession(res.user, res.token);
           closeAuthModal();
           if (res.user.role === 'admin') {
@@ -8792,9 +9132,9 @@ const ZoptroApiClient = {
             activateParentRole();
           } else {
             activeChildId = res.user.id;
+            linkedChildren = [res.user];
             activateStudentRole();
             loadStudentQuestsAndHUD(res.user.id);
-            refreshDynamicContentForActiveChild();
           }
           alertCustom("Authenticated ✅", `Welcome back, ${res.user.fullName}! Logged in as ${res.user.role}.`);
         } else {
@@ -8845,6 +9185,11 @@ const ZoptroApiClient = {
         if (res && res.success) {
           playSound('correct');
           spawnConfetti();
+          isDemoMode = false;
+          linkedChildren = [];
+          activeChildId = null;
+          habitsList = [];
+          isNewsLoaded = false;
           saveAuthSession(res.user, res.token);
           const resultBox = document.getElementById('parentSignUpResultBox');
           const codeEl = document.getElementById('parentGeneratedCode');
@@ -8896,6 +9241,11 @@ const ZoptroApiClient = {
         if (res && res.success) {
           playSound('correct');
           spawnConfetti();
+          isDemoMode = false;
+          linkedChildren = [res.user];
+          activeChildId = res.user.id;
+          habitsList = [];
+          isNewsLoaded = false;
           saveAuthSession(res.user, res.token);
           closeAuthModal();
           activateStudentRole();
@@ -8913,8 +9263,29 @@ const ZoptroApiClient = {
     function logoutUser() {
       playSound('coin');
       clearAuthSession();
-      activateStudentRole();
-      alertCustom("Signed Out", "You have been signed out. Demo guest profile loaded.");
+      if (typeof renderAdminView === 'function') {
+        renderAdminView();
+      }
+      const idInput = document.getElementById('landingLoginIdentifier');
+      const secInput = document.getElementById('landingLoginSecret');
+      const errEl = document.getElementById('landingLoginError');
+      if (idInput) idInput.value = '';
+      if (secInput) secInput.value = '';
+      if (errEl) {
+        errEl.innerText = '';
+        errEl.classList.add('hidden');
+      }
+      switchTab('landing');
+      try {
+        if (typeof window !== 'undefined' && window.location) {
+          if (typeof history !== 'undefined' && history.pushState) {
+            history.pushState(null, '', '#landing');
+          } else {
+            window.location.hash = 'landing';
+          }
+        }
+      } catch (e) {}
+      alertCustom("Signed Out", "You have been signed out.");
     }
 
     // ==========================================
@@ -8926,6 +9297,10 @@ const ZoptroApiClient = {
       if (tabId === 'home') tabId = 'landing';
       if (tabId && typeof tabId === 'string' && tabId.startsWith('view-')) {
         tabId = tabId.replace(/^view-/, '');
+      }
+
+      if (!isActiveWorkspaceSession() && tabId !== 'landing') {
+        tabId = 'landing';
       }
 
       const activeView = document.getElementById('view-' + tabId);
@@ -8986,6 +9361,7 @@ const ZoptroApiClient = {
         if (typeof renderEqLab === 'function') renderEqLab();
       }
 
+      updateWorkspaceChrome();
       updatePageHeading(tabId);
       if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -9016,6 +9392,12 @@ const ZoptroApiClient = {
     window.returnToLanding = returnToLanding;
 
     function enterStudentPortal() {
+      if (!isActiveWorkspaceSession()) {
+        switchTab('landing');
+        const idInput = document.getElementById('landingLoginIdentifier');
+        if (idInput && typeof idInput.focus === 'function') idInput.focus();
+        return;
+      }
       activateStudentRole();
       switchTab('dashboard');
     }
@@ -9049,11 +9431,18 @@ const ZoptroApiClient = {
     }
 
     function activateStudentRole() {
-      currentRole = 'divyank';
       if (currentUser && currentUser.role === 'parent') {
-        const profiles = (linkedChildren && linkedChildren.length > 0) ? linkedChildren : DEFAULT_STUDENT_PROFILES;
+        const allowDemoFallback = Boolean(isDemoMode || currentUser.id === 'u_par_demo');
+        const profiles = (linkedChildren && linkedChildren.length > 0)
+          ? linkedChildren
+          : (allowDemoFallback ? DEFAULT_STUDENT_PROFILES : []);
+        if (profiles.length === 0) {
+          alertCustom("No Child Linked", "No child profile is linked to this parent account yet. Add or link a child first.");
+          return;
+        }
         const targetChild = profiles.find(c => c.id === activeChildId) || profiles[0];
-        currentUser = Object.assign({ role: 'student' }, targetChild);
+        currentRole = 'divyank';
+        currentUser = Object.assign({ role: 'student' }, targetChild, isDemoMode ? { isDemo: true } : {});
         activeChildId = targetChild.id;
         focusCoins = Number(currentUser.coins) || 0;
         commanderXP = Number(currentUser.xp) || 0;
@@ -9061,18 +9450,39 @@ const ZoptroApiClient = {
         currentAvatar = currentUser.avatar || '🚀';
         updateAuthUI();
       } else if (currentUser && currentUser.role === 'student') {
+        currentRole = 'divyank';
         activeChildId = currentUser.id;
         focusCoins = Number(currentUser.coins) || 0;
         commanderXP = Number(currentUser.xp) || 0;
         currentStreak = Number(currentUser.streak) || 0;
         currentAvatar = currentUser.avatar || (currentUser.id === 'u_stu_priya' ? '🔬' : '🚀');
         updateAuthUI();
+      } else if (isDemoMode || (currentUser && currentUser.role === 'admin')) {
+        const allowAdminDemoFallback = Boolean(isDemoMode || (currentUser && currentUser.id === 'u_adm_demo'));
+        const profiles = (linkedChildren && linkedChildren.length > 0) ? linkedChildren : (allowAdminDemoFallback ? DEFAULT_STUDENT_PROFILES : []);
+        if (profiles.length === 0) {
+          alertCustom("No Child Profile", "Sign in as a student or parent with linked children to open Student Space.");
+          return;
+        }
+        const targetChild = profiles.find(c => c.id === activeChildId) || profiles[0];
+        currentRole = 'divyank';
+        currentUser = Object.assign({ role: 'student' }, targetChild, isDemoMode ? { isDemo: true } : {});
+        activeChildId = targetChild.id;
+        focusCoins = Number(currentUser.coins) || 0;
+        commanderXP = Number(currentUser.xp) || 0;
+        currentStreak = Number(currentUser.streak) || 0;
+        currentAvatar = currentUser.avatar || '🚀';
+        updateAuthUI();
+      } else {
+        return;
       }
       playSound('correct');
       const divBtn = document.getElementById('roleBtnDivyank');
       const parBtn = document.getElementById('roleBtnParent');
+      const admBtn = document.getElementById('roleBtnAdmin');
       if (divBtn) divBtn.className = "px-2.5 py-1 rounded-none text-xs font-bold font-sans transition bg-[#09293D] text-white ";
       if (parBtn) parBtn.className = "px-2.5 py-1 rounded-none text-xs font-bold font-sans transition text-[#09293D] hover:bg-white";
+      if (admBtn) admBtn.className = "hidden px-2.5 py-1 rounded-none text-xs font-bold font-sans transition text-[#09293D] hover:bg-white";
       switchTab('dashboard');
       updateGamificationUI();
       renderHabits();
@@ -9108,37 +9518,51 @@ const ZoptroApiClient = {
         return Promise.resolve({ success: false, error: 'NOT_IN_PARENT_ROLE' });
       }
       const parentId = currentUser.id || 'u_par_demo';
+      const allowDemoFallback = Boolean(isDemoMode || parentId === 'u_par_demo');
       if (typeof ZoptroApiClient === 'undefined') {
         return Promise.resolve({ success: false, error: 'NO_API_CLIENT' });
       }
 
       return ZoptroApiClient.getLinkedChildren({ parentUserId: parentId }).then(function(res) {
-        if (res && res.success && Array.isArray(res.children) && res.children.length > 0) {
-          linkedChildren = res.children;
+        if (res && res.success && Array.isArray(res.children)) {
+          if (res.children.length > 0) {
+            linkedChildren = res.children;
+          } else {
+            linkedChildren = allowDemoFallback ? DEFAULT_STUDENT_PROFILES.slice() : [];
+          }
         } else {
-          linkedChildren = DEFAULT_STUDENT_PROFILES.slice();
+          linkedChildren = allowDemoFallback ? DEFAULT_STUDENT_PROFILES.slice() : [];
         }
 
-        if (!linkedChildren.some(function(c) { return c.id === activeChildId; })) {
-          activeChildId = linkedChildren[0] ? linkedChildren[0].id : 'u_stu_demo';
+        if (linkedChildren.length > 0) {
+          if (!linkedChildren.some(function(c) { return c.id === activeChildId; })) {
+            activeChildId = linkedChildren[0].id;
+          }
+        } else {
+          activeChildId = null;
+        }
+
+        if (!isDemoMode && currentUser && currentUser.id) {
+          saveAuthSession(currentUser, null, linkedChildren);
         }
 
         renderParentChildSelector();
         updateActiveChildDisplay();
         renderVerificationQueue();
+        renderParentHabitsCRUD();
         renderParentAnalytics();
-        if (typeof loadLongitudinalProfile === 'function') {
-          loadLongitudinalProfile(activeChildId, currentLongitudinalTimeRange);
-        }
-        if (typeof populateChildGovernanceForm === 'function') {
-          populateChildGovernanceForm(activeChildId);
+        if (linkedChildren.length > 0 && activeChildId) {
+          if (typeof loadLongitudinalProfile === 'function') {
+            loadLongitudinalProfile(activeChildId, currentLongitudinalTimeRange);
+          }
+          if (typeof populateChildGovernanceForm === 'function') {
+            populateChildGovernanceForm(activeChildId);
+          }
         }
         return res;
       }).catch(function(err) {
-        linkedChildren = DEFAULT_STUDENT_PROFILES.slice();
-        if (!linkedChildren.some(function(c) { return c.id === activeChildId; })) {
-          activeChildId = linkedChildren[0].id;
-        }
+        linkedChildren = allowDemoFallback ? DEFAULT_STUDENT_PROFILES.slice() : [];
+        activeChildId = (linkedChildren.length > 0) ? linkedChildren[0].id : null;
         renderParentChildSelector();
         updateActiveChildDisplay();
       });
@@ -9146,11 +9570,16 @@ const ZoptroApiClient = {
 
     function renderParentChildSelector() {
       if (!currentUser || currentUser.role !== 'parent' || currentRole !== 'parent') return;
+      const allowDemoFallback = Boolean(isDemoMode || currentUser.id === 'u_par_demo');
       if (!linkedChildren || linkedChildren.length === 0) {
-        linkedChildren = DEFAULT_STUDENT_PROFILES.slice();
+        linkedChildren = allowDemoFallback ? DEFAULT_STUDENT_PROFILES.slice() : [];
       }
-      if (!linkedChildren.some(function(c) { return c.id === activeChildId; })) {
-        activeChildId = linkedChildren[0].id;
+      if (linkedChildren.length > 0) {
+        if (!linkedChildren.some(function(c) { return c.id === activeChildId; })) {
+          activeChildId = linkedChildren[0].id;
+        }
+      } else {
+        activeChildId = null;
       }
 
       const countBadge = document.getElementById('parentChildCountBadge');
@@ -9169,39 +9598,43 @@ const ZoptroApiClient = {
 
       const pillsList = document.getElementById('parentChildPillsList');
       if (pillsList) {
-        pillsList.innerHTML = linkedChildren.map(function(child) {
-          const isSelected = child.id === activeChildId;
-          const grade = child.gradeClass || child.grade || 'Class 3';
-          return `
-            <button onclick="selectActiveChild('${child.id}')" class="p-3 text-left rounded-none border transition-all flex items-center justify-between gap-2 font-sans ${
-              isSelected 
-                ? 'bg-[#09293D] text-white border-[#09293D] border-l-4 border-l-[#F65800]' 
-                : 'bg-[#F9F8F3] text-[#09293D] border-[#DED9D3] hover:border-[#09293D] hover:bg-[#F4F2EA]'
-            }">
-              <div class="flex items-center space-x-2.5 min-w-0">
-                <span class="w-9 h-9 flex items-center justify-center font-bold text-base ${
-                  isSelected ? 'bg-[#1C5682] text-white' : 'bg-[#D9E6EB] text-[#09293D]'
-                } border border-[#09293D] rounded-none flex-shrink-0">${child.avatar || (child.fullName.includes('Priya') ? '🔬' : '🚀')}</span>
-                <div class="min-w-0 truncate">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-bold text-xs truncate ${isSelected ? 'text-white' : 'text-[#09293D]'}">${child.fullName}</span>
-                    <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-none border ${
-                      isSelected ? 'bg-[#1C5682] text-white border-white/40' : 'bg-[#D9E6EB] text-[#09293D] border-[#1C5682]'
-                    }">${grade}</span>
-                  </div>
-                  <div class="text-xs ${isSelected ? 'text-[#D9E6EB]' : 'text-[#666D57]'} flex items-center gap-1.5">
-                    <span>Lvl ${child.level || 1}</span>
-                    <span>•</span>
-                    <span>🔥 ${child.streak || 0}d streak</span>
+        if (linkedChildren.length === 0) {
+          pillsList.innerHTML = '<div class="p-3 bg-[#F9F8F3] border border-[#DED9D3] rounded-none text-xs text-[#666D57] font-sans">No children linked to this parent account yet.</div>';
+        } else {
+          pillsList.innerHTML = linkedChildren.map(function(child) {
+            const isSelected = child.id === activeChildId;
+            const grade = child.gradeClass || child.grade || 'Class 3';
+            return `
+              <button onclick="selectActiveChild('${child.id}')" class="p-3 text-left rounded-none border transition-all flex items-center justify-between gap-2 font-sans ${
+                isSelected 
+                  ? 'bg-[#09293D] text-white border-[#09293D] border-l-4 border-l-[#F65800]' 
+                  : 'bg-[#F9F8F3] text-[#09293D] border-[#DED9D3] hover:border-[#09293D] hover:bg-[#F4F2EA]'
+              }">
+                <div class="flex items-center space-x-2.5 min-w-0">
+                  <span class="w-9 h-9 flex items-center justify-center font-bold text-base ${
+                    isSelected ? 'bg-[#1C5682] text-white' : 'bg-[#D9E6EB] text-[#09293D]'
+                  } border border-[#09293D] rounded-none flex-shrink-0">${child.avatar || (child.fullName.includes('Priya') ? '🔬' : '🚀')}</span>
+                  <div class="min-w-0 truncate">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-bold text-xs truncate ${isSelected ? 'text-white' : 'text-[#09293D]'}">${child.fullName}</span>
+                      <span class="text-[10px] font-bold px-1.5 py-0.2 rounded-none border ${
+                        isSelected ? 'bg-[#1C5682] text-white border-white/40' : 'bg-[#D9E6EB] text-[#09293D] border-[#1C5682]'
+                      }">${grade}</span>
+                    </div>
+                    <div class="text-xs ${isSelected ? 'text-[#D9E6EB]' : 'text-[#666D57]'} flex items-center gap-1.5">
+                      <span>Lvl ${child.level || 1}</span>
+                      <span>•</span>
+                      <span>🔥 ${child.streak || 0}d streak</span>
+                    </div>
                   </div>
                 </div>
-              </div>
-              <div class="text-right flex-shrink-0">
-                <span class="font-bold text-xs ${isSelected ? 'text-[#F9A66E]' : 'text-[#F65800]'}">${child.coins || 0} 🪙</span>
-              </div>
-            </button>
-          `;
-        }).join('');
+                <div class="text-right flex-shrink-0">
+                  <span class="font-bold text-xs ${isSelected ? 'text-[#F9A66E]' : 'text-[#F65800]'}">${child.coins || 0} 🪙</span>
+                </div>
+              </button>
+            `;
+          }).join('');
+        }
       }
 
       updateActiveChildDisplay();
@@ -9245,8 +9678,28 @@ const ZoptroApiClient = {
     }
 
     function updateActiveChildDisplay() {
-      const activeChild = linkedChildren.find(function(c) { return c.id === activeChildId; }) || linkedChildren[0];
-      if (!activeChild) return;
+      const activeChild = (linkedChildren && linkedChildren.length > 0)
+        ? (linkedChildren.find(function(c) { return c.id === activeChildId; }) || linkedChildren[0])
+        : null;
+      if (!activeChild) {
+        const labelEl = document.getElementById('activeChildNameLabel');
+        if (labelEl) labelEl.innerText = 'No Child Linked';
+        const poc = document.getElementById('parentObservedCoins');
+        if (poc) poc.innerText = '0';
+        const awardLabel = document.getElementById('awardTargetChildNameLabel');
+        if (awardLabel) awardLabel.innerText = 'No Child Linked';
+        const secLabel = document.getElementById('securityTargetChildNameLabel');
+        if (secLabel) secLabel.innerText = 'No Child Linked';
+        const govLabel = document.getElementById('govTargetChildNameLabel');
+        if (govLabel) govLabel.innerText = 'No Child Linked';
+        const govLabel2 = document.getElementById('governanceTargetChildNameLabel');
+        if (govLabel2) govLabel2.innerText = 'No Child Linked';
+        const longBadge = document.getElementById('longitudinalChildNameBadge');
+        if (longBadge) longBadge.innerText = 'No Child Linked';
+        const streakEl = document.getElementById('analyticsStreak');
+        if (streakEl) streakEl.innerText = '0';
+        return;
+      }
 
       const labelEl = document.getElementById('activeChildNameLabel');
       if (labelEl) labelEl.innerText = activeChild.fullName;
@@ -9327,9 +9780,10 @@ const ZoptroApiClient = {
       }).then(function(res) {
         if (res && res.verified) {
           closeParentPinPrompt();
+          const wasDemo = isDemoMode;
           if (!currentUser || currentUser.role !== 'parent') {
             const studentId = currentUser ? currentUser.id : 'u_stu_demo';
-            const parentObj = (res.user) ? res.user : {
+            const parentObj = (res.user) ? Object.assign({}, res.user) : {
               id: parentId,
               role: 'parent',
               fullName: 'Commander Parent',
@@ -9337,7 +9791,17 @@ const ZoptroApiClient = {
               pairingCode: (currentUser && currentUser.pairingCode) || 'ZOP360',
               linkedStudentId: studentId
             };
-            saveAuthSession(parentObj, res.token || ('tok_' + parentId + '_' + Date.now()));
+            if (wasDemo) {
+              parentObj.isDemo = true;
+              isDemoMode = true;
+              currentUser = parentObj;
+              updateAuthUI();
+            } else {
+              isDemoMode = false;
+              saveAuthSession(parentObj, res.token || ('tok_' + parentId + '_' + Date.now()));
+            }
+          } else {
+            updateAuthUI();
           }
           activateParentRole();
         } else {
@@ -9448,7 +9912,8 @@ const ZoptroApiClient = {
     }
 
     function updateGamificationUI() {
-      document.getElementById('focusCoinsVal').innerText = focusCoins;
+      const fcEl = document.getElementById('focusCoinsVal');
+      if (fcEl) fcEl.innerText = focusCoins;
       const advName = document.getElementById('adventureKidName');
       if (advName) advName.innerText = (currentUser && currentUser.fullName) ? currentUser.fullName : 'Commander';
       const advGrade = document.getElementById('adventureKidGradeBadge');
@@ -9471,10 +9936,13 @@ const ZoptroApiClient = {
         document.getElementById('parentObservedCoins').innerText = focusCoins;
       }
       const lvl = Math.floor(commanderXP / 250) + 1;
-      document.getElementById('currentLevelNum').innerText = lvl;
+      const lvlEl = document.getElementById('currentLevelNum');
+      if (lvlEl) lvlEl.innerText = lvl;
       const curLvlXp = commanderXP % 250;
-      document.getElementById('xpLabel').innerText = `${curLvlXp}/250 XP`;
-      document.getElementById('xpProgressBar').style.width = `${(curLvlXp / 250) * 100}%`;
+      const xpEl = document.getElementById('xpLabel');
+      if (xpEl) xpEl.innerText = `${curLvlXp}/250 XP`;
+      const xpBar = document.getElementById('xpProgressBar');
+      if (xpBar) xpBar.style.width = `${(curLvlXp / 250) * 100}%`;
     }
 
     function saveNewTask() {
@@ -11947,8 +12415,28 @@ const ZoptroApiClient = {
       const rw = rewardsCatalog.find(r => r.id === id);
       if (!rw) return;
       const rwCost = rw.costCoins !== undefined ? rw.costCoins : (rw.cost || 0);
+      const isUserRedemptionPaused = Boolean(
+        currentUser && (
+          currentUser.allowRewardRedemptions === false ||
+          String(currentUser.allowRewardRedemptions).toUpperCase() === 'FALSE' ||
+          (currentUser.parentalPermissions && (
+            currentUser.parentalPermissions.allowRewardRedemptions === false ||
+            currentUser.parentalPermissions.allowRewardRedemption === false
+          ))
+        )
+      );
       const profile = getActiveStudentProfile();
-      if (profile && (profile.allowRewardRedemptions === false || String(profile.allowRewardRedemptions).toUpperCase() === 'FALSE')) {
+      const isProfileRedemptionPaused = Boolean(
+        profile && (
+          profile.allowRewardRedemptions === false ||
+          String(profile.allowRewardRedemptions).toUpperCase() === 'FALSE' ||
+          (profile.parentalPermissions && (
+            profile.parentalPermissions.allowRewardRedemptions === false ||
+            profile.parentalPermissions.allowRewardRedemption === false
+          ))
+        )
+      );
+      if (isUserRedemptionPaused || isProfileRedemptionPaused) {
         playSound('wrong');
         alertCustom("Redemptions Paused", "Your parent has temporarily paused reward redemptions for your profile.");
         return;
@@ -12723,13 +13211,22 @@ const ZoptroApiClient = {
       }).then(function(res) {
         if (res && (res.verified || res.verifiedRole === 'admin')) {
           closeAdminPinPrompt();
-          currentUser = (res && res.user) ? res.user : {
+          const wasDemo = isDemoMode;
+          const adminObj = (res && res.user) ? Object.assign({}, res.user) : {
             id: 'u_adm_demo',
             role: 'admin',
             fullName: 'Super Admin',
             email: 'admin@zoptro.local'
           };
-          saveAuthSession(currentUser, (res && res.token) || ('tok_admin_' + Date.now()));
+          if (wasDemo) {
+            adminObj.isDemo = true;
+            isDemoMode = true;
+            currentUser = adminObj;
+          } else {
+            isDemoMode = false;
+            currentUser = adminObj;
+            saveAuthSession(currentUser, (res && res.token) || ('tok_admin_' + Date.now()));
+          }
           updateAuthUI();
           activateAdminRole();
         } else {
@@ -15419,6 +15916,7 @@ const ZoptroApiClient = {
           playSound('correct');
           spawnConfetti();
 
+          isDemoMode = false;
           saveAuthSession(res.parent, res.token, res.children);
 
           if (Array.isArray(res.children) && res.children.length > 0) {
@@ -15466,6 +15964,10 @@ const ZoptroApiClient = {
 
     function finishFamilyOnboardingAndLaunchHQ() {
       closeFamilyOnboardingModal();
+      isDemoMode = false;
+      if (currentUser && currentUser.isDemo) {
+        delete currentUser.isDemo;
+      }
       if (typeof activateParentRole === 'function') {
         activateParentRole();
       }
@@ -15889,8 +16391,11 @@ const ZoptroApiClient = {
 
         // Shared presentation and keyboard behavior; no authentication or data changes.
     function updatePageHeading(tabId) {
+      const isLandingAuthCopy = (tabId === 'landing' && !isActiveWorkspaceSession());
       const pages = {
-        landing:['🌟 WELCOME TO ZOPTRO KIDS','Focus, Learn & Level Up! 🚀','Your daily adventure space for Olympiads, brain quests, hero stories & fun rewards.'],
+        landing: isLandingAuthCopy
+          ? ['ZOPTRO KIDS PORTAL', 'Sign in to your account', 'Enter your credentials to access your Student, Parent, or Admin space.']
+          : ['🌟 WELCOME TO ZOPTRO KIDS', 'Focus, Learn & Level Up! 🚀', 'Your daily adventure space for Olympiads, brain quests, hero stories & fun rewards.'],
         dashboard:['🚀 STUDENT ADVENTURE DECK','Hey Champion! Ready to Explore? 🎯','Complete daily quests, solve puzzles, boost your streak & unlock Focus Coins!'],
         dailygk:['💡 BRAIN SPARKS','Discover Something Awesome Today! 🔬','Learn a fun science or history discovery, then crack the 1-minute quiz.'],
         pyqp:['🏆 OLYMPIAD ARENA','Battle Real Competition Papers! 📐','Pick an exam paper, practice questions, earn coin bounties & master your grade.'],
@@ -15914,7 +16419,10 @@ const ZoptroApiClient = {
       const date = document.getElementById('todayDate');
       if(date) date.textContent = new Date().toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'long'});
       const mode = document.getElementById('connectionMode');
-      if(mode) mode.textContent = typeof google !== 'undefined' && google.script && google.script.run ? 'YOUR LEARNING SPACE' : 'LOCAL DEMO';
+      if(mode) {
+        const isGas = typeof google !== 'undefined' && google.script && google.script.run;
+        mode.textContent = isGas ? 'YOUR LEARNING SPACE' : (isDemoMode ? 'DEMO MODE' : (isAuthenticatedSession() ? 'SIGNED IN' : 'SIGN IN'));
+      }
       document.querySelectorAll('label').forEach(label => {
         const field=label.parentElement.querySelector('input,select,textarea');
         if(field && field.id) label.htmlFor=field.id;
@@ -15984,21 +16492,33 @@ const ZoptroApiClient = {
         BrowserMockBackend.init();
       }
       loadAuthSession();
+      updateWorkspaceChrome();
       updateGamificationUI();
       updateSprintUI();
 
-      // Check initial URL route hash
+      // Check initial URL route hash (only honored when active session exists)
       let initialRoute = 'landing';
-      if (typeof window !== 'undefined' && window.location && typeof window.location.hash === 'string') {
-        const rawHash = (window.location.hash || '').replace(/^#\/?/, '').replace(/^view-/, '').toLowerCase().trim();
-        if (['dashboard', 'dailygk', 'pyqp', 'news', 'story', 'vault', 'parentview', 'parent', 'admin'].includes(rawHash)) {
-          initialRoute = rawHash === 'parent' ? 'parentview' : rawHash;
+      if (isActiveWorkspaceSession()) {
+        if (typeof window !== 'undefined' && window.location && typeof window.location.hash === 'string') {
+          const rawHash = (window.location.hash || '').replace(/^#\/?/, '').replace(/^view-/, '').toLowerCase().trim();
+          if (['dashboard', 'dailygk', 'pyqp', 'news', 'story', 'vault', 'parentview', 'parent', 'admin'].includes(rawHash)) {
+            initialRoute = rawHash === 'parent' ? 'parentview' : rawHash;
+          }
+        }
+        if (initialRoute === 'landing' && isAuthenticatedSession() && currentUser) {
+          if (currentUser.role === 'admin') initialRoute = 'admin';
+          else if (currentUser.role === 'parent') initialRoute = 'parentview';
+          else initialRoute = 'dashboard';
         }
       }
       switchTab(initialRoute);
 
       if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
         window.addEventListener('hashchange', function() {
+          if (!isActiveWorkspaceSession()) {
+            switchTab('landing');
+            return;
+          }
           const rawHash = (window.location.hash || '').replace(/^#\/?/, '').replace(/^view-/, '').toLowerCase().trim();
           if (['dashboard', 'dailygk', 'pyqp', 'news', 'story', 'vault', 'parentview', 'parent', 'admin'].includes(rawHash)) {
             switchTab(rawHash === 'parent' ? 'parentview' : rawHash);
@@ -16011,81 +16531,83 @@ const ZoptroApiClient = {
       const poc = document.getElementById('parentObservedCoins');
       if (poc) poc.innerText = focusCoins;
 
-      // Sync state via ZoptroApiClient (works identically in GAS mode and local localStorage mode)
-      if (typeof ZoptroApiClient !== 'undefined') {
-        const studentPayload = (currentUser && currentUser.role === 'student' && currentUser.id) ? { studentId: currentUser.id } : undefined;
-        ZoptroApiClient.getCommanderData(studentPayload).then(function(data) {
-          if (data && data.profile) {
-            focusCoins = data.profile.focusCoins !== undefined ? data.profile.focusCoins : focusCoins;
-            commanderXP = data.profile.xp !== undefined ? data.profile.xp : commanderXP;
-            currentStreak = data.profile.streak !== undefined ? data.profile.streak : currentStreak;
-            if (poc) poc.innerText = focusCoins;
-            if (data.profile.avatar) {
-              currentAvatar = data.profile.avatar;
-              const av = document.getElementById('activeAvatarIcon');
-              if (av) av.innerText = currentAvatar;
-            }
-            if (data.habits && data.habits.length > 0) {
-              habitsList = data.habits;
-              renderHabits();
-              renderParentHabitsCRUD();
-            }
-            if (data.logs && data.logs.length > 0) {
-              const tbody = document.getElementById('parentHistoryTableBody');
-              if (tbody) {
-                tbody.innerHTML = data.logs.map(r => `
-                  <tr class="hover:bg-[#F4F2EA] transition font-sans text-xs">
-                    <td class="p-3 font-bold text-[#09293D]">${r.date || 'Recent'}</td>
-                    <td class="p-3 text-[#1C5682] font-medium">${r.activity || r.details || ''}</td>
-                    <td class="p-3 text-[#666D57]">${r.type || 'Activity'}</td>
-                    <td class="p-3 text-[#F65800] font-bold">${r.pts || ''}</td>
-                    <td class="p-3 text-[#666D57] font-semibold">${r.status || 'Verified'}</td>
-                  </tr>
-                `).join('');
+      // Sync state via ZoptroApiClient ONLY when an active workspace session exists
+      if (isActiveWorkspaceSession()) {
+        if (typeof ZoptroApiClient !== 'undefined') {
+          const studentPayload = (currentUser && currentUser.role === 'student' && currentUser.id) ? { studentId: currentUser.id } : undefined;
+          ZoptroApiClient.getCommanderData(studentPayload).then(function(data) {
+            if (data && data.profile) {
+              focusCoins = data.profile.focusCoins !== undefined ? data.profile.focusCoins : focusCoins;
+              commanderXP = data.profile.xp !== undefined ? data.profile.xp : commanderXP;
+              currentStreak = data.profile.streak !== undefined ? data.profile.streak : currentStreak;
+              if (poc) poc.innerText = focusCoins;
+              if (data.profile.avatar) {
+                currentAvatar = data.profile.avatar;
+                const av = document.getElementById('activeAvatarIcon');
+                if (av) av.innerText = currentAvatar;
               }
-            }
-            updateGamificationUI();
-            renderVerificationQueue();
-            renderParentAnalytics();
-          }
-        });
-      } else if (typeof google !== 'undefined' && google.script && google.script.run) {
-        const studentPayload = (currentUser && currentUser.role === 'student' && currentUser.id) ? { studentId: currentUser.id } : undefined;
-        google.script.run.withSuccessHandler(function(data) {
-          if (data && data.profile) {
-            focusCoins = data.profile.focusCoins || focusCoins;
-            commanderXP = data.profile.xp || commanderXP;
-            currentStreak = data.profile.streak || currentStreak;
-            if (poc) poc.innerText = focusCoins;
-            if (data.profile.avatar) {
-              currentAvatar = data.profile.avatar;
-              const av = document.getElementById('activeAvatarIcon');
-              if (av) av.innerText = currentAvatar;
-            }
-            if (data.habits && data.habits.length > 0) {
-              habitsList = data.habits;
-              renderHabits();
-              renderParentHabitsCRUD();
-            }
-            if (data.logs && data.logs.length > 0) {
-              const tbody = document.getElementById('parentHistoryTableBody');
-              if (tbody) {
-                tbody.innerHTML = data.logs.map(r => `
-                  <tr class="hover:bg-[#F4F2EA] transition font-sans text-xs">
-                    <td class="p-3 font-bold text-[#09293D]">${r.date || 'Recent'}</td>
-                    <td class="p-3 text-[#1C5682] font-medium">${r.activity || r.details || ''}</td>
-                    <td class="p-3 text-[#666D57]">${r.type || 'Activity'}</td>
-                    <td class="p-3 text-[#F65800] font-bold">${r.pts || ''}</td>
-                    <td class="p-3 text-[#666D57] font-semibold">${r.status || 'Verified'}</td>
-                  </tr>
-                `).join('');
+              if (data.habits && Array.isArray(data.habits)) {
+                habitsList = data.habits;
+                renderHabits();
+                renderParentHabitsCRUD();
               }
+              if (data.logs && data.logs.length > 0) {
+                const tbody = document.getElementById('parentHistoryTableBody');
+                if (tbody) {
+                  tbody.innerHTML = data.logs.map(r => `
+                    <tr class="hover:bg-[#F4F2EA] transition font-sans text-xs">
+                      <td class="p-3 font-bold text-[#09293D]">${r.date || 'Recent'}</td>
+                      <td class="p-3 text-[#1C5682] font-medium">${r.activity || r.details || ''}</td>
+                      <td class="p-3 text-[#666D57]">${r.type || 'Activity'}</td>
+                      <td class="p-3 text-[#F65800] font-bold">${r.pts || ''}</td>
+                      <td class="p-3 text-[#666D57] font-semibold">${r.status || 'Verified'}</td>
+                    </tr>
+                  `).join('');
+                }
+              }
+              updateGamificationUI();
+              renderVerificationQueue();
+              renderParentAnalytics();
             }
-            updateGamificationUI();
-            renderVerificationQueue();
-            renderParentAnalytics();
-          }
-        }).getCommanderData(studentPayload);
+          });
+        } else if (typeof google !== 'undefined' && google.script && google.script.run) {
+          const studentPayload = (currentUser && currentUser.role === 'student' && currentUser.id) ? { studentId: currentUser.id } : undefined;
+          google.script.run.withSuccessHandler(function(data) {
+            if (data && data.profile) {
+              focusCoins = data.profile.focusCoins || focusCoins;
+              commanderXP = data.profile.xp || commanderXP;
+              currentStreak = data.profile.streak || currentStreak;
+              if (poc) poc.innerText = focusCoins;
+              if (data.profile.avatar) {
+                currentAvatar = data.profile.avatar;
+                const av = document.getElementById('activeAvatarIcon');
+                if (av) av.innerText = currentAvatar;
+              }
+              if (data.habits && Array.isArray(data.habits)) {
+                habitsList = data.habits;
+                renderHabits();
+                renderParentHabitsCRUD();
+              }
+              if (data.logs && data.logs.length > 0) {
+                const tbody = document.getElementById('parentHistoryTableBody');
+                if (tbody) {
+                  tbody.innerHTML = data.logs.map(r => `
+                    <tr class="hover:bg-[#F4F2EA] transition font-sans text-xs">
+                      <td class="p-3 font-bold text-[#09293D]">${r.date || 'Recent'}</td>
+                      <td class="p-3 text-[#1C5682] font-medium">${r.activity || r.details || ''}</td>
+                      <td class="p-3 text-[#666D57]">${r.type || 'Activity'}</td>
+                      <td class="p-3 text-[#F65800] font-bold">${r.pts || ''}</td>
+                      <td class="p-3 text-[#666D57] font-semibold">${r.status || 'Verified'}</td>
+                    </tr>
+                  `).join('');
+                }
+              }
+              updateGamificationUI();
+              renderVerificationQueue();
+              renderParentAnalytics();
+            }
+          }).getCommanderData(studentPayload);
+        }
       }
     };
 

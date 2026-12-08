@@ -82,7 +82,10 @@ function createSimulatedRuntime(initialHash = '') {
     'view-story', 'view-vault', 'view-parentview', 'view-admin',
     'parentPinModal', 'adminPinModal', 'modal-family-onboarding',
     'tab-landing', 'tab-dashboard', 'tab-dailygk', 'tab-pyqp', 'tab-news',
-    'tab-story', 'tab-vault', 'tab-parentview', 'tab-admin'
+    'tab-story', 'tab-vault', 'tab-parentview', 'tab-admin',
+    'appNav', 'progressStrip', 'roleControl', 'landingLoginContainer',
+    'landingPortalShowcase', 'demoModeBanner', 'userBadge', 'authBtn',
+    'headerChildSelectorContainer', 'roleBtnAdmin'
   ];
 
   allViewAndModalIds.forEach(id => {
@@ -205,7 +208,24 @@ function createSimulatedRuntime(initialHash = '') {
   vm.createContext(sandbox);
   vm.runInContext(scriptContent, sandbox);
 
-  return { sandbox, domElements, mockWindow, mockDoc };
+  return { sandbox, domElements, mockWindow, mockDoc, mockStorage };
+}
+
+function seedDemoAuthSession(mockStorage) {
+  mockStorage.setItem('zoptro_auth_session', JSON.stringify({
+    token: 'tok_demo_test',
+    user: {
+      id: 'u_stu_demo',
+      role: 'student',
+      fullName: 'Commander Divyank',
+      coins: 340,
+      xp: 680,
+      streak: 5,
+      avatar: '🚀',
+      isDemo: true
+    },
+    isDemoMode: true
+  }));
 }
 
 describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 Tests)', () => {
@@ -235,6 +255,8 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
         } else if (requiresRole === 'admin') {
           sandbox.currentUser = { id: 'u_adm_demo', role: 'admin', fullName: 'Super Admin' };
           sandbox.currentRole = 'admin';
+        } else {
+          sandbox.enterDemoMode();
         }
 
         sandbox.switchTab(tab);
@@ -259,6 +281,7 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
 
     test('CH2-NAV-09: Top navbar #tab-landing reflects active state while other tabs reflect inactive state', () => {
       const { sandbox, domElements } = createSimulatedRuntime('');
+      sandbox.enterDemoMode();
       sandbox.switchTab('dashboard');
       sandbox.returnToLanding();
 
@@ -273,16 +296,20 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
       assert.ok(dashTab.className.includes('text-[#09293D]'), 'Inactive dashboard tab must have text-[#09293D]');
     });
 
-    test('CH2-NAV-10: Heading and descriptor update to MISSION CONTROL PORTAL upon return to landing', () => {
+    test('CH2-NAV-10: Heading and descriptor update accurately for unauthenticated login, active dashboard, and Demo return to landing', () => {
       const { sandbox, domElements } = createSimulatedRuntime('');
+      sandbox.switchTab('landing');
+      assert.strictEqual(domElements['pageEyebrow'].textContent, 'ZOPTRO KIDS PORTAL');
+
+      sandbox.enterDemoMode();
       sandbox.switchTab('dashboard');
-      assert.strictEqual(domElements['pageEyebrow'].textContent, 'YOUR DAILY OVERVIEW');
-      assert.strictEqual(domElements['pageTitle'].textContent, 'Small steps. Real progress.');
+      assert.strictEqual(domElements['pageEyebrow'].textContent, '🚀 STUDENT ADVENTURE DECK');
+      assert.strictEqual(domElements['pageTitle'].textContent, 'Hey Champion! Ready to Explore? 🎯');
 
       sandbox.returnToLanding();
-      assert.strictEqual(domElements['pageEyebrow'].textContent, 'MISSION CONTROL PORTAL');
-      assert.strictEqual(domElements['pageTitle'].textContent, 'Empowering Young Champions.');
-      assert.ok(domElements['pageDescription'].textContent.includes('Choose your entry point'), 'Description must prompt entry point choice');
+      assert.strictEqual(domElements['pageEyebrow'].textContent, '🌟 WELCOME TO ZOPTRO KIDS');
+      assert.strictEqual(domElements['pageTitle'].textContent, 'Focus, Learn & Level Up! 🚀');
+      assert.ok(domElements['pageDescription'].textContent.includes('Olympiads'), 'Description must highlight Olympiads');
     });
   });
 
@@ -298,6 +325,7 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
 
       // Simulate event with preventDefault
       const { sandbox, domElements } = createSimulatedRuntime('');
+      sandbox.enterDemoMode();
       sandbox.switchTab('dashboard');
       assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), true);
 
@@ -374,6 +402,7 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
 
     test('CH2-TRIG-08: Global switchView and switchTab handle "landing", "home", and "view-landing"', () => {
       const { sandbox, domElements } = createSimulatedRuntime('');
+      sandbox.enterDemoMode();
 
       sandbox.switchTab('dashboard');
       sandbox.switchView('landing');
@@ -571,8 +600,16 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
       assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false, '#view-landing must be active on #view-landing');
     });
 
-    test('CH2-HASH-04: Initial window.onload with deep route "#dashboard" loads #view-dashboard', () => {
-      const { sandbox, domElements } = createSimulatedRuntime('#dashboard');
+    test('CH2-HASH-04: Initial window.onload with deep route "#dashboard" is blocked unauthenticated, and loads #view-dashboard with active session', () => {
+      // Unauthenticated #dashboard stays blocked on #view-landing
+      const unauth = createSimulatedRuntime('#dashboard');
+      if (typeof unauth.sandbox.window.onload === 'function') unauth.sandbox.window.onload();
+      assert.strictEqual(unauth.domElements['view-landing'].classList.contains('hidden'), false, 'Unauthenticated #dashboard must stay on #view-landing');
+      assert.strictEqual(unauth.domElements['view-dashboard'].classList.contains('hidden'), true, 'Unauthenticated #dashboard must keep #view-dashboard hidden');
+
+      // Active session loads #view-dashboard
+      const { sandbox, domElements, mockStorage } = createSimulatedRuntime('#dashboard');
+      seedDemoAuthSession(mockStorage);
       if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
 
       assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false, '#view-dashboard must be active on #dashboard');
@@ -582,6 +619,7 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
     test('CH2-HASH-05: Hashchange event dynamically switches to target view', () => {
       const { sandbox, domElements, mockWindow } = createSimulatedRuntime('');
       if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+      sandbox.enterDemoMode();
 
       mockWindow.location.hash = '#dailygk';
       mockWindow.triggerEvent('hashchange');
@@ -591,7 +629,8 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
     });
 
     test('CH2-HASH-06: Hashchange to unknown / malformed hash gracefully falls back to #view-landing', () => {
-      const { sandbox, domElements, mockWindow } = createSimulatedRuntime('#dashboard');
+      const { sandbox, domElements, mockWindow, mockStorage } = createSimulatedRuntime('#dashboard');
+      seedDemoAuthSession(mockStorage);
       if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
       assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false);
 
@@ -606,6 +645,7 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
     test('CH2-HASH-07: Hash routing handles uppercase and slash prefixed formats (#DASHBOARD, #/story)', () => {
       const { sandbox, domElements, mockWindow } = createSimulatedRuntime('');
       if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+      sandbox.enterDemoMode();
 
       mockWindow.location.hash = '#DASHBOARD';
       mockWindow.triggerEvent('hashchange');
@@ -617,7 +657,8 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
     });
 
     test('CH2-HASH-08: Calling returnToLanding() synchronizes browser history state with #landing', () => {
-      const { sandbox, mockWindow } = createSimulatedRuntime('#dashboard');
+      const { sandbox, mockWindow, mockStorage } = createSimulatedRuntime('#dashboard');
+      seedDemoAuthSession(mockStorage);
       if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
 
       sandbox.returnToLanding();
@@ -646,6 +687,7 @@ describe('Challenger 2 M6: Adversarial Navigation & Zero-Regression Stress (44 T
     test('CH2-INV-01: Rapid 60-step pseudo-random view transitions maintain exact single-view mutual exclusion', () => {
       const { sandbox, domElements } = createSimulatedRuntime('');
       if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+      sandbox.enterDemoMode();
 
       const actions = [
         () => sandbox.returnToLanding(),

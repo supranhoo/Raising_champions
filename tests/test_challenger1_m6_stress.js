@@ -129,7 +129,15 @@ function createTestHarness(initialHash = '') {
   }
 
   // Pre-seed known views and containers with markup class names
-  const viewIds = ['view-landing', 'view-dashboard', 'view-dailygk', 'view-pyqp', 'view-news', 'view-story', 'view-vault', 'view-parentview', 'view-admin', 'parentPinModal', 'adminPinModal', 'modal-family-onboarding', 'adminUnauthorizedCard', 'adminAuthorizedContainer', 'tab-admin'];
+  const viewIds = [
+    'view-landing', 'view-dashboard', 'view-dailygk', 'view-pyqp', 'view-news',
+    'view-story', 'view-vault', 'view-parentview', 'view-admin',
+    'parentPinModal', 'adminPinModal', 'modal-family-onboarding',
+    'adminUnauthorizedCard', 'adminAuthorizedContainer', 'tab-admin',
+    'appNav', 'progressStrip', 'roleControl', 'landingLoginContainer',
+    'landingPortalShowcase', 'demoModeBanner', 'userBadge', 'authBtn',
+    'headerChildSelectorContainer', 'roleBtnAdmin'
+  ];
   viewIds.forEach(id => {
     const tagMatch = htmlMarkup.match(new RegExp(`<[^>]+id=["']${id}["'][^>]*>`, 'i')) || htmlMarkup.match(new RegExp(`<[^>]+class=["'][^"']*["'][^>]*id=["']${id}["'][^>]*>`, 'i'));
     if (tagMatch && domElements[id]) {
@@ -306,53 +314,85 @@ async function runTestSuite() {
     assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false);
   });
 
-  test('CH1-M6-07: Hash "#dashboard" routes to "dashboard" and conceals "landing"', () => {
-    const { sandbox, domElements } = createTestHarness('#dashboard');
+  function seedDemoAuthSession(mockStorage) {
+    mockStorage.setItem('zoptro_auth_session', JSON.stringify({
+      token: 'tok_demo_test',
+      user: {
+        id: 'u_stu_demo',
+        role: 'student',
+        fullName: 'Commander Divyank',
+        coins: 340,
+        xp: 680,
+        streak: 5,
+        avatar: '🚀',
+        isDemo: true
+      },
+      isDemoMode: true
+    }));
+  }
+
+  test('CH1-M6-07: Hash "#dashboard" is blocked unauthenticated, and routes to "dashboard" with active session', () => {
+    // Unauthenticated #dashboard stays blocked on #view-landing
+    const unauth = createTestHarness('#dashboard');
+    if (typeof unauth.sandbox.window.onload === 'function') unauth.sandbox.window.onload();
+    assert.strictEqual(unauth.domElements['view-landing'].classList.contains('hidden'), false);
+    assert.strictEqual(unauth.domElements['view-dashboard'].classList.contains('hidden'), true);
+
+    // Active session routes #dashboard to #view-dashboard
+    const { sandbox, domElements, mockStorage } = createTestHarness('#dashboard');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false);
     assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), true);
   });
 
-  test('CH1-M6-08: Hash "#view-dashboard" normalizes and routes to "dashboard"', () => {
-    const { sandbox, domElements } = createTestHarness('#view-dashboard');
+  test('CH1-M6-08: Hash "#view-dashboard" normalizes and routes to "dashboard" with active session', () => {
+    const { sandbox, domElements, mockStorage } = createTestHarness('#view-dashboard');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false);
     assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), true);
   });
 
-  test('CH1-M6-09: Hash "#/dashboard" with leading slash routes to "dashboard"', () => {
-    const { sandbox, domElements } = createTestHarness('#/dashboard');
+  test('CH1-M6-09: Hash "#/dashboard" with leading slash routes to "dashboard" with active session', () => {
+    const { sandbox, domElements, mockStorage } = createTestHarness('#/dashboard');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false);
   });
 
-  test('CH1-M6-10: Hash "#vault" routes to Rewards Vault', () => {
-    const { sandbox, domElements } = createTestHarness('#vault');
+  test('CH1-M6-10: Hash "#vault" routes to Rewards Vault with active session', () => {
+    const { sandbox, domElements, mockStorage } = createTestHarness('#vault');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-vault'].classList.contains('hidden'), false);
     assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), true);
   });
 
-  test('CH1-M6-11: Hash "#dailygk" routes to Daily Knowledge', () => {
-    const { sandbox, domElements } = createTestHarness('#dailygk');
+  test('CH1-M6-11: Hash "#dailygk" routes to Daily Knowledge with active session', () => {
+    const { sandbox, domElements, mockStorage } = createTestHarness('#dailygk');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-dailygk'].classList.contains('hidden'), false);
   });
 
-  test('CH1-M6-12: Hash "#pyqp" routes to Exam Practice', () => {
-    const { sandbox, domElements } = createTestHarness('#pyqp');
+  test('CH1-M6-12: Hash "#pyqp" routes to Exam Practice with active session', () => {
+    const { sandbox, domElements, mockStorage } = createTestHarness('#pyqp');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-pyqp'].classList.contains('hidden'), false);
   });
 
-  test('CH1-M6-13: Hash "#news" routes to World News', () => {
-    const { sandbox, domElements } = createTestHarness('#news');
+  test('CH1-M6-13: Hash "#news" routes to World News with active session', () => {
+    const { sandbox, domElements, mockStorage } = createTestHarness('#news');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-news'].classList.contains('hidden'), false);
   });
 
-  test('CH1-M6-14: Hash "#story" routes to Story & EQ Lab', () => {
-    const { sandbox, domElements } = createTestHarness('#story');
+  test('CH1-M6-14: Hash "#story" routes to Story & EQ Lab with active session', () => {
+    const { sandbox, domElements, mockStorage } = createTestHarness('#story');
+    seedDemoAuthSession(mockStorage);
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
     assert.strictEqual(domElements['view-story'].classList.contains('hidden'), false);
   });
@@ -360,6 +400,7 @@ async function runTestSuite() {
   test('CH1-M6-15: Unknown hash "#foobar" via hashchange falls back safely to #view-landing', () => {
     const { sandbox, domElements, mockWindow } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchTab('dashboard');
     assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false);
 
@@ -417,6 +458,7 @@ async function runTestSuite() {
   test('CH1-M6-20: Unauthorized direct switchTab("admin") call is BLOCKED from opening #view-admin', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchTab('landing');
     assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false);
 
@@ -432,6 +474,7 @@ async function runTestSuite() {
   test('CH1-M6-21: Unauthorized direct switchView("admin") call is BLOCKED from opening #view-admin', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchView('admin');
     assert.strictEqual(domElements['view-admin'].classList.contains('hidden'), true);
     assert.strictEqual(domElements['adminPinModal'].classList.contains('hidden'), false);
@@ -440,6 +483,7 @@ async function runTestSuite() {
   test('CH1-M6-22: Unauthorized direct switchView("view-admin") prefix alias is BLOCKED from opening #view-admin', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchView('view-admin');
     assert.strictEqual(domElements['view-admin'].classList.contains('hidden'), true);
     assert.strictEqual(domElements['adminPinModal'].classList.contains('hidden'), false);
@@ -448,6 +492,7 @@ async function runTestSuite() {
   test('CH1-M6-23: Hashchange to "#admin" while unauthorized triggers PIN prompt and BLOCKS #view-admin', () => {
     const { sandbox, domElements, mockWindow } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     domElements['adminPinModal'].classList.add('hidden');
 
     mockWindow.location.hash = '#admin';
@@ -460,6 +505,7 @@ async function runTestSuite() {
   test('CH1-M6-24: Hashchange to "#/admin" and "#view-admin" while unauthorized is BLOCKED', () => {
     const { sandbox, domElements, mockWindow } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     ['#/admin', '#view-admin'].forEach(h => {
       domElements['adminPinModal'].classList.add('hidden');
@@ -474,6 +520,7 @@ async function runTestSuite() {
   test('CH1-M6-25: Logged-in Student calling switchTab("admin") is BLOCKED and prompted for PIN', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.activateStudentRole();
     assert.strictEqual(sandbox.currentRole, 'divyank');
 
@@ -507,6 +554,7 @@ async function runTestSuite() {
   test('CH1-M6-28: Unauthorized direct switchTab("parentview") call is BLOCKED from opening #view-parentview', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchTab('landing');
 
     sandbox.switchTab('parentview');
@@ -517,6 +565,7 @@ async function runTestSuite() {
   test('CH1-M6-29: Unauthorized direct switchTab("parent") alias call is BLOCKED from opening #view-parentview', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchTab('parent');
     assert.strictEqual(domElements['view-parentview'].classList.contains('hidden'), true);
     assert.strictEqual(domElements['parentPinModal'].classList.contains('hidden'), false);
@@ -525,6 +574,7 @@ async function runTestSuite() {
   test('CH1-M6-30: Hashchange to "#parent" or "#parentview" while unauthorized triggers PIN prompt and BLOCKS view', () => {
     const { sandbox, domElements, mockWindow } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     ['#parent', '#parentview', '#/parent', '#view-parentview'].forEach(h => {
       domElements['parentPinModal'].classList.add('hidden');
@@ -539,6 +589,7 @@ async function runTestSuite() {
   test('CH1-M6-31: Logged-in Student calling switchTab("parentview") is BLOCKED and prompted for PIN', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.activateStudentRole();
 
     sandbox.switchTab('parentview');
@@ -549,6 +600,7 @@ async function runTestSuite() {
   test('CH1-M6-32: Student Portal CTA (#landingBtnStudentPortal / enterStudentPortal()) activates student role & dashboard', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchTab('landing');
 
     sandbox.enterStudentPortal();
@@ -569,6 +621,7 @@ async function runTestSuite() {
   test('CH1-M6-34: returnToLanding() from inner view #view-dashboard restores #view-landing and conceals inner view', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchTab('dashboard');
     assert.strictEqual(domElements['view-dashboard'].classList.contains('hidden'), false);
 
@@ -580,6 +633,7 @@ async function runTestSuite() {
   test('CH1-M6-35: returnToLanding() from inner view #view-vault restores #view-landing and synchronizes hash', () => {
     const { sandbox, domElements, mockWindow } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.switchTab('vault');
     assert.strictEqual(domElements['view-vault'].classList.contains('hidden'), false);
 
@@ -816,6 +870,7 @@ async function runTestSuite() {
   test('CH1-M6-52: Navbar #tab-admin defense: Tab button is hidden for non-admin across all views', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     ['landing', 'dashboard', 'dailygk', 'pyqp', 'news', 'story', 'vault'].forEach(tab => {
       sandbox.switchTab(tab);
@@ -845,7 +900,7 @@ async function runTestSuite() {
     assert.strictEqual(domElements['adminPinModal'].classList.contains('hidden'), false, 'PIN prompt must be re-triggered');
   });
 
-  await testAsync('CH1-M6-54: Admin logging out (logoutUser()) wipes credentials and requires PIN 9999 again', async () => {
+  await testAsync('CH1-M6-54: Admin logging out (logoutUser()) wipes credentials to unauthenticated state and blocks #view-admin', async () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
 
@@ -857,13 +912,19 @@ async function runTestSuite() {
 
     // Log out
     sandbox.logoutUser();
-    assert.strictEqual(sandbox.currentRole, 'divyank');
-    assert.strictEqual(sandbox.currentUser.role, 'student');
+    assert.strictEqual(sandbox.currentUser, null, 'currentUser must be null after logout');
+    assert.strictEqual(sandbox.currentRole, null, 'currentRole must be null after logout');
+    assert.strictEqual(sandbox.isDemoMode, false, 'isDemoMode must be false after logout');
+    assert.strictEqual(domElements['appNav'].classList.contains('hidden'), true, '#appNav must be hidden after logout');
+    assert.strictEqual(domElements['progressStrip'].classList.contains('hidden'), true, '#progressStrip must be hidden after logout');
+    assert.strictEqual(domElements['roleControl'].classList.contains('hidden'), true, '#roleControl must be hidden after logout');
+    assert.strictEqual(domElements['tab-admin'].classList.contains('hidden'), true, '#tab-admin must be hidden after logout');
+    assert.strictEqual(domElements['landingLoginContainer'].classList.contains('hidden'), false, '#landingLoginContainer must be visible after logout');
 
     // Re-attempt access
     sandbox.switchTab('admin');
-    assert.strictEqual(domElements['view-admin'].classList.contains('hidden'), true);
-    assert.strictEqual(domElements['adminPinModal'].classList.contains('hidden'), false);
+    assert.strictEqual(domElements['view-admin'].classList.contains('hidden'), true, '#view-admin must stay hidden after logout');
+    assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false, 'User must stay on #view-landing');
   });
 
   await testAsync('CH1-M6-55: Parent demoting to Student re-locks Parent Space and requires PIN 1234 again', async () => {
@@ -886,7 +947,7 @@ async function runTestSuite() {
     assert.strictEqual(domElements['parentPinModal'].classList.contains('hidden'), false, 'PIN prompt must be re-triggered');
   });
 
-  await testAsync('CH1-M6-56: Parent logging out wipes credentials and requires PIN 1234 again', async () => {
+  await testAsync('CH1-M6-56: Parent logging out wipes credentials to unauthenticated state and blocks #view-parentview', async () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
 
@@ -898,12 +959,19 @@ async function runTestSuite() {
 
     // Log out
     sandbox.logoutUser();
-    assert.strictEqual(sandbox.currentRole, 'divyank');
+    assert.strictEqual(sandbox.currentUser, null, 'currentUser must be null after logout');
+    assert.strictEqual(sandbox.currentRole, null, 'currentRole must be null after logout');
+    assert.strictEqual(sandbox.isDemoMode, false, 'isDemoMode must be false after logout');
+    assert.strictEqual(domElements['appNav'].classList.contains('hidden'), true, '#appNav must be hidden after logout');
+    assert.strictEqual(domElements['progressStrip'].classList.contains('hidden'), true, '#progressStrip must be hidden after logout');
+    assert.strictEqual(domElements['roleControl'].classList.contains('hidden'), true, '#roleControl must be hidden after logout');
+    assert.strictEqual(domElements['tab-admin'].classList.contains('hidden'), true, '#tab-admin must be hidden after logout');
+    assert.strictEqual(domElements['landingLoginContainer'].classList.contains('hidden'), false, '#landingLoginContainer must be visible after logout');
 
     // Re-attempt access
     sandbox.switchTab('parentview');
-    assert.strictEqual(domElements['view-parentview'].classList.contains('hidden'), true);
-    assert.strictEqual(domElements['parentPinModal'].classList.contains('hidden'), false);
+    assert.strictEqual(domElements['view-parentview'].classList.contains('hidden'), true, '#view-parentview must stay hidden after logout');
+    assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false, 'User must stay on #view-landing');
   });
 
   await testAsync('CH1-M6-57: Authenticated Parent CANNOT access Admin CMS without PIN 9999 (No privilege escalation)', async () => {
@@ -925,6 +993,7 @@ async function runTestSuite() {
   test('CH1-M6-58: Authenticated Student CANNOT access Parent Space or Admin CMS without PIN verification', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
     sandbox.activateStudentRole();
 
     sandbox.switchTab('admin');
@@ -939,6 +1008,7 @@ async function runTestSuite() {
   test('CH1-M6-59: 500 rapid pseudo-random view switches maintain single-visible-view invariant', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     const tabs = ['landing', 'dashboard', 'dailygk', 'pyqp', 'news', 'story', 'vault'];
     const views = tabs.map(t => 'view-' + t);
@@ -957,6 +1027,7 @@ async function runTestSuite() {
   test('CH1-M6-60: Tab button styling synchronization remains consistent across 500 switches', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     const tabs = ['landing', 'dashboard', 'dailygk', 'pyqp', 'news', 'story', 'vault'];
     for (let i = 0; i < 200; i++) {
@@ -974,6 +1045,7 @@ async function runTestSuite() {
   test('CH1-M6-61: Alternating bounce stress (100 switches landing <-> dashboard) maintains pristine state', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     for (let i = 0; i < 100; i++) {
       sandbox.switchTab('landing');
@@ -989,6 +1061,7 @@ async function runTestSuite() {
   test('CH1-M6-62: Alternating bounce stress (100 switches landing <-> vault) maintains pristine state', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     for (let i = 0; i < 100; i++) {
       sandbox.switchTab('landing');
@@ -1004,6 +1077,7 @@ async function runTestSuite() {
   test('CH1-M6-63: Event argument resilience in returnToLanding() handles all invocation signatures safely', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     const eventSignatures = [
       null,
@@ -1062,6 +1136,7 @@ async function runTestSuite() {
   test('CH1-M6-67: Rapid hashchange flood (50 synchronous events) settles cleanly without corruption', () => {
     const { sandbox, domElements, mockWindow } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
+    sandbox.enterDemoMode();
 
     const sequence = ['#landing', '#dashboard', '#vault', '#dailygk', '#foobar', '#story', '#pyqp', '#news', '#view-landing'];
     for (let i = 0; i < 50; i++) {
@@ -1077,10 +1152,13 @@ async function runTestSuite() {
     assert.strictEqual(domElements['view-landing'].classList.contains('hidden'), false);
   });
 
-  test('CH1-M6-68: Heading presentation synchronizes accurately for landing and inner views', () => {
+  test('CH1-M6-68: Heading presentation synchronizes accurately for unauthenticated landing, demo landing, and inner views', () => {
     const { sandbox, domElements } = createTestHarness('');
     if (typeof sandbox.window.onload === 'function') sandbox.window.onload();
 
+    assert.strictEqual(domElements['pageEyebrow'].innerText, 'ZOPTRO KIDS PORTAL');
+
+    sandbox.enterDemoMode();
     sandbox.switchTab('landing');
     assert.strictEqual(domElements['pageEyebrow'].innerText, '🌟 WELCOME TO ZOPTRO KIDS');
     assert.strictEqual(domElements['pageTitle'].innerText, 'Focus, Learn & Level Up! 🚀');
